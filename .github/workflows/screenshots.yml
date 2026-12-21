@@ -1,0 +1,67 @@
+name: Theme screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/screenshots.yml']
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the signed alpha
+        run: |
+          file=Veylfin-0.8.1-alpha.3.apk
+          curl --retry 3 -fsSL "https://github.com/nking91/Veylfin/releases/download/v0.8.1-alpha.3/$file" -o "$file"
+          echo "d761f5528a371929511590a998c67a2136702073fbaf60986e3a611e51a1fe24  $file" | sha256sum -c -
+      - name: Start an empty Android 14 emulator
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm || sudo chown "$(id -un)" /dev/kvm
+          image="system-images;android-34;google_apis;x86_64"
+          sdkmanager "platform-tools" "emulator" "$image"
+          echo no | avdmanager create avd --name gallery -k "$image" --force
+          emulator -avd gallery -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'tail -40 "$RUNNER_TEMP/emulator.log"' ERR
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb root
+          adb wait-for-device
+          adb shell wm size 864x1920
+          adb shell wm density 320
+          adb shell input keyevent 82
+          adb install Veylfin-0.8.1-alpha.3.apk
+      - name: Capture the home screen in seven themes with sample preferences
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          pkg=local.privacy.control.preview
+          component="$pkg/local.privacy.control.MainActivity"
+          prefs="/data/data/$pkg/shared_prefs"
+          adb shell am start -W -n "$component"
+          sleep 3
+          adb shell am force-stop "$pkg"
+          file=$(adb shell "ls $prefs/*MainActivity.xml" | tr -d '\r' | head -1)
+          test -n "$file"
+          mkdir gallery
+          for theme in OCEAN OUTLINE COMIC OBTAINIUM AMBER STEEL CRIMSON; do
+            adb shell am force-stop "$pkg"
+            # Only the disposable emulator's preferences change. The APK stays signed.
+            printf '<map><boolean name="secure" value="false"/><int name="setupStage" value="-1"/><string name="seaTheme">%s</string></map>\n' "$theme" | adb shell "cat > '$file'"
+            adb shell am start -W -n "$component"
+            sleep 3
+            adb shell dumpsys window | grep 'mCurrentFocus' | grep -F "$pkg"
+            adb exec-out screencap -p > "gallery/${theme,,}.png"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: veylfin-themes
+          path: gallery/*.png
+          if-no-files-found: error
+          retention-days: 7
