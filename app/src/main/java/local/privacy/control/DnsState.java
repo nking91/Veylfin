@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package local.privacy.control;
+
+// Preserve unset settings separately from an explicit Android mode.
+final class DnsState {
+    final String mode,host;
+    DnsState(String mode,String host){
+        if(!("off".equals(mode)||"opportunistic".equals(mode)||"hostname".equals(mode)||"null".equals(mode)))
+            throw new IllegalArgumentException();
+        if(!("null".equals(host)||host.isEmpty()||DnsProfile.validServer(host)))throw new IllegalArgumentException();
+        if("hostname".equals(mode)&&!DnsProfile.validServer(host))throw new IllegalArgumentException();
+        this.mode=mode;this.host=host;
+    }
+    static DnsState parse(String s){
+        int i=s.indexOf('|');
+        if(i<0)throw new IllegalArgumentException();
+        return new DnsState(s.substring(0,i),s.substring(i+1));
+    }
+    String encode(){return mode+"|"+host;}
+    DnsState target(String server){
+        if(DnsProfile.OFF.equals(server))return new DnsState("off",host);
+        if(DnsProfile.AUTO.equals(server))return new DnsState("opportunistic",host);
+        if(DnsProfile.SAVED.equals(server))return new DnsState(DnsProfile.mobileMode(host),host);
+        return new DnsState("hostname",DnsProfile.normalize(server));
+    }
+}
