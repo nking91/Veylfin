@@ -1,0 +1,29 @@
+Veylfin
+Copyright (C) 2026 nking91
+SPDX-License-Identifier: GPL-3.0-only
+
+Veylfin is free software. You can redistribute it and/or modify it under
+the terms of version 3 of the GNU General Public License as published
+by the Free Software Foundation. Veylfin comes WITHOUT ANY WARRANTY,
+including the implied warranties of MERCHANTABILITY and FITNESS FOR A
+PARTICULAR PURPOSE. See LICENSE for the full terms.
+Distribute the matching source with each binary release.
+
+Third-party material
+* Shizuku API 13.1.5 (api, provider, aidl, shared)
+  Copyright (c) 2021 RikkaW. MIT license, reproduced in app/libs/LICENSE
+  and in the application under About. https://github.com/RikkaApps/Shizuku-API
+  The Shizuku manager and VPN clients are separate applications.
+* Offline geography derived from Natural Earth (public domain).
+  Country outlines and populated places. https://www.naturalearthdata.com/
+* Product names identify their respective services.
+  The project grants no rights in third-party trademarks and is not
+  endorsed by the named providers.
+* Veylfin UI and launcher graphics are supplied as editable project vectors
+  under GPL-3.0-only to the extent rights are held by contributors.
+  AI-assisted artwork. No rights in third-party brands are granted.
+  DNS choices use generic symbols. Installed app icons shown at runtime
+  come from the user's Android device and are not redistributed here.
+
+Veylfin was previously named Angler. The Android package name remains
+local.privacy.control.preview for update compatibility.

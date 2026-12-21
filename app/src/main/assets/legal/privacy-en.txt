@@ -1,0 +1,18 @@
+Veylfin · 21 December 2026
+
+Veylfin works locally. It has no INTERNET permission, built-in analytics or developer backend. Android services and other apps may connect to the internet.
+
+Location
+Selecting Veylfin in Developer options allows mock coordinates. Precise location supports the mock service and location checks. Mocking affects the entire device. Apps with location access may see the real location during pauses and transitions. App and profile rules do not provide isolation. Mock GPS does not hide your IP address.
+
+Search
+The overview map is offline. When you request a search or address via Android's geocoder, the system provider may receive your query or coordinates. Its own privacy terms apply.
+
+Apps and networks
+Usage access supports app exceptions. Android grants broader access than just identifying the foreground app. Veylfin checks available apps, network status, Wi-Fi names and VPNs. Shizuku in ADB mode lets Veylfin read system diagnostics, detect the active profile, change Wi-Fi and Private DNS, and control supported VPNs. These privileges are broad and can be revoked in Shizuku. DNS and VPN providers may process network traffic. Wi-Fi names can be spoofed.
+
+Storage
+The selected point, favorites, exceptions, network rules and DNS recovery data are encrypted locally with an Android Keystore key. Language, theme, setup progress and service flags use app-private preferences. Veylfin does not record location history. Service notifications may be visible on the lock screen.
+
+Removal
+Stop mock GPS and network rules first. Check system DNS, Wi-Fi and VPN settings. Clearing storage or uninstalling removes local settings and can prevent DNS restoration. Revoke permissions in Android and Shizuku.
