@@ -1,0 +1,9 @@
+[
+  {
+    "id": "local.privacy.control.preview",
+    "url": "https://github.com/nking91/Veylfin",
+    "author": "nking91",
+    "name": "Veylfin",
+    "additionalSettings": "{\"includePrereleases\":true}"
+  }
+]

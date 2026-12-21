@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024">
+<title>Veylfin</title>
+<circle cx="64" cy="64" r="64" fill="#FFFFFF"/>
+<path transform="translate(16 16) scale(.75)" fill="#08132D" fill-rule="evenodd" d="M2,53 Q15,57 23,69 Q28,59 38,51 Q30,41 16,42 Q29,31 49,31 C75,-2 112,2 118,26 A11,11 0,1 1,112,26 C108,9 75,7 62,32 Q92,38 101,59 L97,59 L91,73 L89,60 Q68,67 50,88 Q59,96 71,100 L84,82 L87,102 L91,102 L104,78 L108,97 L116,91 C101,134 28,134 21,82 Q11,90 2,93 L10,74 Z M65,46 L72,55 L82,53 Z"/>
+</svg>
