@@ -26,16 +26,28 @@ jobs:
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm || sudo chown "$(id -un)" /dev/kvm
           image="system-images;android-34;google_apis;x86_64"
           sdkmanager "platform-tools" "emulator" "$image"
-          echo no | avdmanager create avd --name gallery -k "$image" --force
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name gallery -k "$image" --force --path "$ANDROID_AVD_HOME/gallery.avd"
+          if ! test -s "$ANDROID_AVD_HOME/gallery.ini"; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s/gallery.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/gallery.ini"
+          fi
+          test -s "$ANDROID_AVD_HOME/gallery.avd/config.ini"
+          emulator -list-avds | grep -Fx gallery
+          adb start-server
           emulator -avd gallery -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
           trap 'tail -40 "$RUNNER_TEMP/emulator.log"' ERR
-          timeout 240 adb wait-for-device
+          sleep 6
+          kill -0 "$pid"
+          timeout 120 adb wait-for-device
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb root
           adb wait-for-device
           adb shell wm size 864x1920
           adb shell wm density 320
           adb shell input keyevent 82
+          adb shell wm dismiss-keyguard
           adb install Veylfin-0.8.1-alpha.3.apk
       - name: Capture the home screen in seven themes with sample preferences
         run: |
@@ -49,6 +61,7 @@ jobs:
           adb shell am force-stop "$pkg"
           file=$(adb shell "ls $prefs/*MainActivity.xml" | tr -d '\r' | head -1)
           test -n "$file"
+          adb shell ls -l "$prefs"
           mkdir gallery
           for theme in OCEAN OUTLINE COMIC OBTAINIUM AMBER STEEL CRIMSON; do
             adb shell am force-stop "$pkg"
