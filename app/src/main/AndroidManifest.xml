@@ -1,0 +1,98 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+    <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <queries><intent><action android:name="android.service.quicksettings.action.QS_TILE"/></intent><intent><action android:name="android.net.VpnService"/></intent><package android:name="com.tailscale.ipn"/><package android:name="moe.shizuku.privileged.api"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+    <application android:name="local.privacy.control.Appearance" android:allowBackup="false" android:fullBackupContent="false"
+        android:usesCleartextTraffic="false" android:icon="@mipmap/angler_fish"
+        android:label="Veylfin" android:theme="@android:style/Theme.Material.NoActionBar">
+        <service android:name="local.privacy.control.CzechService" android:exported="false"
+            android:foregroundServiceType="location"/>
+        <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true"/>
+        <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="local.privacy.control.preview.shizuku"
+            android:exported="true" android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
+        <service android:name="local.privacy.control.NetworkService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started local Wi-Fi, Tailscale and Private DNS switching with a persistent stop control"/>
+        </service>
+        <activity android:name="local.privacy.control.MainActivity" android:exported="true"/>
+        <activity-alias android:name="local.privacy.control.preview.Launch0" android:enabled="true" android:exported="true"
+            android:icon="@mipmap/angler_fish" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="local.privacy.control.preview.Launch1" android:enabled="false" android:exported="true"
+            android:icon="@drawable/mono_shield" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="local.privacy.control.preview.Launch2" android:enabled="false" android:exported="true"
+            android:icon="@drawable/mono_lock" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="local.privacy.control.preview.Launch3" android:enabled="false" android:exported="true"
+            android:icon="@drawable/ui_9" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="local.privacy.control.preview.Launch4" android:enabled="false" android:exported="true"
+            android:icon="@drawable/ui_14" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="local.privacy.control.preview.Launch5" android:enabled="false" android:exported="true"
+            android:icon="@drawable/ui_6" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="local.privacy.control.preview.Launch6" android:enabled="false" android:exported="true"
+            android:icon="@drawable/ui_0" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="local.privacy.control.preview.Launch7" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/angler_mono" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="local.privacy.control.preview.Launch8" android:enabled="false" android:exported="true"
+            android:icon="@drawable/shield" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="local.privacy.control.preview.Launch9" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/angler_white" android:targetActivity="local.privacy.control.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>
