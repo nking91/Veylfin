@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'local.privacy.control'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'local.privacy.control.preview'
+        minSdk 29
+        targetSdk 35
+        versionCode 35
+        versionName '0.8.1-alpha.3'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies { implementation fileTree(dir: 'libs', include: ['*.jar']) }
