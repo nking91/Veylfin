@@ -1,39 +1,86 @@
-<img src="Veylfin.svg" width="92" alt="Veylfin">
+<p align="center">
+  <img src="docs/media/veylfin.png" width="100%" alt="Veylfin">
+</p>
 
-# Veylfin
+<p align="center">
+  <strong>Choose a mock location. Set rules for Wi-Fi, VPN and Private DNS on Android.</strong>
+</p>
 
-**Android 10+ · 0.8.1-alpha.3 · GPL-3.0-only**
+<p align="center">
+  <a href="https://github.com/nking91/Veylfin/releases/tag/v0.8.1-alpha.3"><img alt="0.8.1-alpha.3" src="https://img.shields.io/badge/release-0.8.1--alpha.3-5474df?style=flat-square"></a>
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-24735f?style=flat-square">
+  <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-445576?style=flat-square"></a>
+  <a href="https://github.com/nking91/Veylfin/actions/workflows/android.yml"><img alt="Android checks" src="https://github.com/nking91/Veylfin/actions/workflows/android.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/nking91/Veylfin/releases"><img alt="Release asset downloads" src="https://img.shields.io/github/downloads/nking91/Veylfin/total?style=flat-square&amp;color=3868b2"></a>
+</p>
 
-[Русский и подробное руководство](README.ru.md) · [Privacy](PRIVACY.md) · [Build](BUILDING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
+<p align="center">
+  <a href="https://github.com/nking91/Veylfin/releases/download/v0.8.1-alpha.3/Veylfin-0.8.1-alpha.3.apk"><img height="34" alt="Download APK" src="https://img.shields.io/badge/Download_APK-2357c8?style=for-the-badge"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22local.privacy.control.preview%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fnking91%2FVeylfin%22%2C%22author%22%3A%22nking91%22%2C%22name%22%3A%22Veylfin%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D"><img height="34" alt="Add to Obtainium" src="https://img.shields.io/badge/Add_to_Obtainium-293b66?style=for-the-badge"></a>
+</p>
 
-Veylfin lets you choose a mock location and set rules for Wi-Fi, VPN and Android Private DNS. You can use either feature independently. The app has no INTERNET permission.
+<p align="center">
+  <strong>English</strong> · <a href="README.ru.md">Русский</a> &nbsp; / &nbsp;
+  <a href="https://github.com/nking91/Veylfin/releases">Releases</a> · <a href="PRIVACY.md">Privacy</a> · <a href="BUILDING.md">Build</a> · <a href="https://github.com/nking91/Veylfin/issues/new/choose">Report a bug</a>
+</p>
 
-**Alpha warning.** Mock location is device-wide. App and profile exceptions pause it for everyone. Apps may see your real location during pauses or transitions. Network rules can disconnect a VPN, disable encrypted DNS or move traffic onto metered mobile data. Test your setup before relying on it.
+Use either feature on its own. Pick a point on the offline map to test how an app behaves in another city. Or keep your VPN connected on unfamiliar Wi-Fi and let Android manage Private DNS on mobile data.
 
-## Updates with Obtainium
+> [!IMPORTANT]
+> **Alpha for testing.** Mock location affects the whole device. Apps may see your real location during pauses. Network rules can disconnect your VPN, turn off Private DNS or switch to metered data.
 
-[Add Veylfin to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22local.privacy.control.preview%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fnking91%2FVeylfin%22%2C%22author%22%3A%22nking91%22%2C%22name%22%3A%22Veylfin%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D) · [Import configuration](Veylfin-Obtainium.json)
+## Seven themes
 
-Confirm the import in Obtainium. The configuration tracks GitHub Releases, including pre-releases. To add manually, paste `https://github.com/nking91/Veylfin` and enable **Include pre-releases**. Enable background checks in Obtainium and allow it to install apps when Android prompts. Android may still request confirmation. Do not select tracking-only mode.
+Choose a look in **Settings → Theme**. Tap any screenshot to see it full size.
+
+<p align="center">
+  <a href="docs/media/ocean.png"><img width="32%" src="docs/media/ocean.png" alt="Veylfin · Ocean"></a>
+  <a href="docs/media/outline.png"><img width="32%" src="docs/media/outline.png" alt="Veylfin · Outline"></a>
+  <a href="docs/media/comic.png"><img width="32%" src="docs/media/comic.png" alt="Veylfin · Comic"></a>
+</p>
+
+<p align="center">Ocean &nbsp; · &nbsp; Outline &nbsp; · &nbsp; Comic</p>
+
+<details>
+<summary>Show four more themes</summary>
+
+<p align="center">
+  <a href="docs/media/obtainium.png"><img width="24%" src="docs/media/obtainium.png" alt="Veylfin · Graphite"></a>
+  <a href="docs/media/amber.png"><img width="24%" src="docs/media/amber.png" alt="Veylfin · Amber"></a>
+  <a href="docs/media/steel.png"><img width="24%" src="docs/media/steel.png" alt="Veylfin · Steel"></a>
+  <a href="docs/media/crimson.png"><img width="24%" src="docs/media/crimson.png" alt="Veylfin · Crimson"></a>
+</p>
+
+<p align="center">Graphite &nbsp; · &nbsp; Amber &nbsp; · &nbsp; Steel &nbsp; · &nbsp; Crimson</p>
+
+</details>
 
 ## Get started
 
-1. Install the signed APK from [Releases](https://github.com/nking91/Veylfin/releases) or [build a local copy](BUILDING.md). Stop both services before updating. The signed APK keeps the Angler package ID and certificate. Install over the previous signed build without clearing data.
-2. Choose a language using the globe on the welcome screen. Grant only the permissions you need. The lock icon opens the setup guide again.
-3. For mock GPS, select Veylfin under Developer options → Select mock location app. Enable precise location and notifications. Pick a point and start the service. Usage access enables app exceptions.
-4. For network automation or profile detection, start [Shizuku](https://github.com/RikkaApps/Shizuku) in ADB mode and authorize Veylfin. Review the rule summary before starting.
-5. Check the notification and network status after each change. Stop both services before uninstalling. Check Private DNS in Android before clearing storage.
+1. **Install the signed APK** using the button above or [browse releases](https://github.com/nking91/Veylfin/releases). For automatic checks, choose **Add to Obtainium** and confirm the import. If adding the repository manually, enable **Include pre-releases** so the alpha appears.
+2. **Choose a language** with the globe on the first screen. Skip permissions for features you do not use. Tap the lock to reopen setup.
+3. **For mock GPS**, choose Veylfin in Android’s Developer options → Select mock location app. Enable precise location and notifications. Select a point on the map and tap Start.
+4. **For network rules**, authorize Veylfin through [Shizuku](https://github.com/RikkaApps/Shizuku) in ADB mode. Review the rules before enabling automation.
 
-## Network behavior
+## What changes on your phone?
 
-Default rules use the system DNS profile on mobile data without VPN. They can turn Private DNS off on Wi-Fi or VPN. Manual mode lets you choose exceptions and specific networks. Protection on unfamiliar Wi-Fi can keep a VPN connected. Wi-Fi names alone cannot prove a network is trustworthy.
+| Feature | Behavior |
+| --- | --- |
+| App and profile exceptions | Pause mock location across the device. App exceptions use usage access. Profile detection requires Shizuku. |
+| Default network rules | Starting a VPN on Wi-Fi turns Wi-Fi off. Stopping the VPN leaves Wi-Fi off. On mobile data without VPN, Veylfin restores Android’s Private DNS profile. |
+| Manual rules | Choose networks, VPN clients and a DNS provider. Tailscale has dedicated controls. Other clients depend on their Quick Settings tile and may support detection only. |
+| Unfamiliar Wi-Fi | Optional protection keeps an active VPN connected. A familiar network name alone cannot establish trust. |
 
-Veylfin uses an existing VPN app. Tailscale has dedicated controls. Other clients depend on their Quick Settings tile and Android version. Some clients support detection only. The offline map is an overview. Optional Android address searches may use an external provider.
+### Privacy and updates
 
-## Project
+Veylfin has no Android internet permission or built-in analytics. Optional address searches use the Android geocoder, which may send the query or coordinates to a provider. Mock GPS does not hide your IP address. [Read about permissions](PRIVACY.md).
 
-Maintained independently by **nking91**. See [contribution guidelines](CONTRIBUTING.md) for bug reports. Please remove personal information before sharing screenshots.
+Stop both services before updating or uninstalling. Check Private DNS before clearing data. The signed release can update Angler without clearing settings. Local builds use a different key. [Verify the signature](BUILDING.md) · [Import configuration](Veylfin-Obtainium.json)
 
-Copyright © 2026 nking91. Veylfin is distributed under [GNU GPL version 3 only](LICENSE), without warranty. See [NOTICE](NOTICE) for third-party components and [dependency details](BUILDING.md#dependencies).
+## Help test Veylfin
 
-[Artwork inventory and open questions (Russian)](ARTWORK.md)
+[Report a bug](https://github.com/nking91/Veylfin/issues/new/choose) with your Android version, device model and steps to reproduce it. Remove real locations, network names and private DNS identifiers. [Report security issues privately](SECURITY.md).
+
+Independently maintained by [nking91](https://github.com/nking91). Copyright © 2026 nking91. Distributed under [GPL-3.0-only](LICENSE), without warranty.
+
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Third-party licenses](NOTICE) · [Artwork](ARTWORK.md)
