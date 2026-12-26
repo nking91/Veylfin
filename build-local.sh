@@ -24,7 +24,7 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -d tests \
 for suite in PolicyTest NetworkTest SetupTest LanguageTest; do
     java -cp tests "local.privacy.control.$suite"
 done
-sed 's/<manifest /<manifest package="local.privacy.control.preview" android:versionCode="43" android:versionName="0.8.3-alpha.1" /' $S/AndroidManifest.xml >AndroidManifest.xml
+sed 's/<manifest /<manifest package="local.privacy.control.preview" android:versionCode="44" android:versionName="0.8.2-alpha.1" /' $S/AndroidManifest.xml >AndroidManifest.xml
 "$B"/aapt2 compile --dir $S/res -o res.zip
 "$B"/aapt2 link -A $S/assets -I "$A" --manifest AndroidManifest.xml --min-sdk-version 29 --target-sdk-version 35 --custom-package local.privacy.control --java gen -o raw.apk res.zip
 java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -classpath "$A:$S/../../libs/api.jar:$S/../../libs/aidl.jar:$S/../../libs/shared.jar:$S/../../libs/provider.jar" -d classes gen/$J/R.java $S/java/$J/*.java

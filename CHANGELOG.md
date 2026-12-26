@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.3-alpha.1 · 2026-12-26
+## 0.8.2-alpha.1 · 2026-12-26
 
 - New Copper theme, matched to a dark copper launcher.
 - Private DNS applies on mobile only and turns off on Wi-Fi and VPN.

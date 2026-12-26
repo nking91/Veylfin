@@ -939,7 +939,7 @@ public final class MainActivity extends Activity {
         entry(privacy,R.drawable.ui_14,tr("Журнал","Log"),EventLog.enabled()?tr("Запись включена","Recording on"):tr("Запись выключена","Recording off"),this::logSheet);
         section(tr("Описание","About"));
         LinearLayout project=card(CARD);
-        entry(project,(flat()||comic()||outline())?R.drawable.line_info:R.mipmap.angler_fish,tr("О приложении","About"),"Veylfin · 0.8.3-alpha.1",this::about);
+        entry(project,(flat()||comic()||outline())?R.drawable.line_info:R.mipmap.angler_fish,tr("О приложении","About"),"Veylfin · 0.8.2-alpha.1",this::about);
         if(!getString(R.string.support_url).trim().isEmpty())
             entry(project,(flat()||comic()||outline())?R.drawable.line_heart:R.drawable.ui_10,tr("Поддержать","Support"),tr("Добровольный донат","Optional donation"),this::support);
     }
@@ -1106,7 +1106,7 @@ public final class MainActivity extends Activity {
     }
     private void about(){
         Picker p=new Picker(tr("О приложении","About"));
-        text(p.box,0,18,WHITE).setText("Veylfin · 0.8.3-alpha.1");
+        text(p.box,0,18,WHITE).setText("Veylfin · 0.8.2-alpha.1");
         text(p.box,0,16,MUTED).setText(tr(
             "Я разрабатываю Veylfin самостоятельно. Исходный код открыт по лицензии GNU GPL версии 3. Приложение предоставляется без гарантий.",
             "I develop Veylfin independently. Its source is available under GNU GPL version 3 only. The app comes without warranty."));
