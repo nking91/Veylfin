@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Choose a mock location. Set rules for Wi-Fi, VPN and Private DNS on Android.</strong>
+  <strong>Choose a mock location and one DNS server for every network on Android.</strong>
 </p>
 
 <p align="center">
@@ -24,12 +24,12 @@
   <a href="https://github.com/nking91/Veylfin/releases">Releases</a> · <a href="PRIVACY.md">Privacy</a> · <a href="BUILDING.md">Build</a> · <a href="https://github.com/nking91/Veylfin/issues/new/choose">Report a bug</a>
 </p>
 
-Use either feature on its own. Pick a point on the offline map to test how an app behaves in another city. Or keep your VPN connected on unfamiliar Wi-Fi and let Android manage Private DNS on mobile data.
+Use either feature on its own. Pick a point on the offline map to test how an app behaves in another city. Or pick a DNS server once for Wi-Fi, mobile data and VPN.
 
 > [!IMPORTANT]
-> **Alpha for testing.** Mock location affects the whole device. Apps may see your real location during pauses. Network rules can disconnect your VPN, turn off Private DNS or switch to metered data.
+> **Alpha for testing.** Mock location affects the whole device. Apps may see your real location during pauses.
 
-## Seven themes
+## Eight themes
 
 Choose a look in **Settings → Theme**. Tap any screenshot to see it full size.
 
@@ -42,7 +42,7 @@ Choose a look in **Settings → Theme**. Tap any screenshot to see it full size.
 <p align="center">Ocean &nbsp; · &nbsp; Outline &nbsp; · &nbsp; Comic</p>
 
 <details>
-<summary>Show four more themes</summary>
+<summary>Show five more themes</summary>
 
 <p align="center">
   <a href="docs/media/obtainium.png"><img width="24%" src="docs/media/obtainium.png" alt="Veylfin · Graphite"></a>
@@ -51,7 +51,7 @@ Choose a look in **Settings → Theme**. Tap any screenshot to see it full size.
   <a href="docs/media/crimson.png"><img width="24%" src="docs/media/crimson.png" alt="Veylfin · Crimson"></a>
 </p>
 
-<p align="center">Graphite &nbsp; · &nbsp; Amber &nbsp; · &nbsp; Steel &nbsp; · &nbsp; Crimson</p>
+<p align="center">Graphite &nbsp; · &nbsp; Amber &nbsp; · &nbsp; Steel &nbsp; · &nbsp; Crimson &nbsp; · &nbsp; Copper</p>
 
 </details>
 
@@ -60,22 +60,21 @@ Choose a look in **Settings → Theme**. Tap any screenshot to see it full size.
 1. **Install the signed APK** using the button above or [browse releases](https://github.com/nking91/Veylfin/releases). For automatic checks, choose **Add to Obtainium** and confirm the import. If adding the repository manually, enable **Include pre-releases** so the alpha appears.
 2. **Choose a language** with the globe on the first screen. Skip permissions for features you do not use. Tap the lock to reopen setup.
 3. **For mock GPS**, choose Veylfin in Android’s Developer options → Select mock location app. Enable precise location and notifications. Select a point on the map and tap Start.
-4. **For network rules**, authorize Veylfin through [Shizuku](https://github.com/RikkaApps/Shizuku) in ADB mode. Review the rules before enabling automation.
+4. **For custom DNS**, authorize Veylfin through [Shizuku](https://github.com/RikkaApps/Shizuku) in ADB mode. Then pick a server in the Network card.
 
 ## What changes on your phone?
 
 | Feature | Behavior |
 | --- | --- |
 | App and profile exceptions | Pause mock location across the device. App exceptions use usage access. Profile detection requires Shizuku. |
-| Default network rules | Starting a VPN on Wi-Fi turns Wi-Fi off. Stopping the VPN leaves Wi-Fi off. On mobile data without VPN, Veylfin restores Android’s Private DNS profile. |
-| Manual rules | Choose networks, VPN clients and a DNS provider. Tailscale has dedicated controls. Other clients depend on their Quick Settings tile and may support detection only. |
-| Unfamiliar Wi-Fi | Optional protection keeps an active VPN connected. A familiar network name alone cannot establish trust. |
+| Custom DNS | Writes the server to Android's Private DNS setting, so it applies on any Wi-Fi, mobile network and VPN. No background service. Shizuku is needed only when changing it. If the server is unreachable, Android does not fall back to another one. |
+| Log | Settings → Log records DNS, network and GPS events, errors and crashes on the phone. It leaves out coordinates, Wi-Fi names and personal DNS hostnames. |
 
 ### Privacy and updates
 
 Veylfin has no Android internet permission or built-in analytics. Optional address searches use the Android geocoder, which may send the query or coordinates to a provider. Mock GPS does not hide your IP address. [Read about permissions](PRIVACY.md).
 
-Stop both services before updating or uninstalling. Check Private DNS before clearing data. The signed release can update Angler without clearing settings. Local builds use a different key. [Verify the signature](BUILDING.md) · [Import configuration](Veylfin-Obtainium.json)
+Stop mock GPS before updating. Turn custom DNS off before uninstalling or clearing data. The signed release can update Angler without clearing settings. Local builds use a different key. [Verify the signature](BUILDING.md) · [Import configuration](Veylfin-Obtainium.json)
 
 ## Help test Veylfin
 

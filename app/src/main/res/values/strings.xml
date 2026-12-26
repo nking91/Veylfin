@@ -1,5 +1,5 @@
 <resources>
-    <string name="rules">Правила</string>
+    <string name="dns_apply">Применить</string>
     <string name="wifi">Wi-Fi</string>
     <string name="mobile">Мобильная</string>
     <string name="none">Нет сети</string>
@@ -18,7 +18,7 @@
     <string name="lookup">Адрес</string>
     <string name="hide">Скрыть</string>
     <string name="disabled">Включи «Использовать местоположение» в настройках Android.</string>
-    <string name="refused">Нет доступа. Разрешить можно в настройках приложения. Сетевой модуль продолжает работать.</string>
+    <string name="refused">Нет доступа. Разрешить можно в настройках приложения.</string>
     <string name="looking">Определяем координаты…</string>
     <string name="no_fix">Нет свежих координат. Проверьте геолокацию и повторите запрос.</string>
     <string name="meters">±%d м</string>
@@ -49,7 +49,6 @@
     <string name="cz_dirty">Восстановление не подтверждено. Выберите Veylfin для подмены и нажмите «Сбросить». Если ошибка осталась, перезагрузите телефон.</string>
     <string name="cz_cleanup">Сброс</string>
     <string name="cz_notice">Подмена активна</string>
-    <string name="rightst">Сетевые правила требуют отдельного доступа через Shizuku в режиме ADB. Подмена требует выбора приложения в настройках разработчика.</string>
     <string name="map_help">Коснитесь карты для выбора. Перетаскивайте и меняйте масштаб двумя пальцами. Обзорная карта без улиц · Natural Earth</string>
     <string name="map_error">Карта не загрузилась. Введите координаты.</string>
     <string name="label">Название точки</string>
@@ -101,7 +100,6 @@
 
 
     <string name="dns_save">Сохранить</string>
-    <string name="wifi_list">Знакомые Wi-Fi</string>
     <string name="search_apps">Поиск</string>
     <string name="app_wait">Ожидание приложения</string>
     <string name="profile_work_label">Рабочий · Shelter</string>
@@ -112,6 +110,6 @@
     <string name="profile_return">Возврат подмены…</string>
     <string name="profile_unknown">Пауза · профиль неизвестен</string>
     <string name="profile_error">Подмена остановлена · проверь Shizuku</string>
-    <string name="wifi_guard">Защита на чужом Wi-Fi</string>
     <string name="pause_risk">GPS на паузе. Приложения могут видеть реальное место.</string>
+    <string name="log_record">Вести журнал</string>
 </resources>

@@ -36,7 +36,7 @@ Compare the signer SHA-256 against a previously trusted copy. The Veylfin releas
 `bcde04eb040e6c21d5a697ab9821fde0710983501e1e462dfd2ef2762fa506d5`.
 The certificate subject is CN=PrivacyControlPreview. Renaming the app does not change its certificate. Local builds have a different signing identity.
 
-The application ID remains `local.privacy.control.preview`. The current release uses version code 35. Match the Gradle and build-local.sh version fields when updating.
+The application ID remains `local.privacy.control.preview`. The current release uses version code 43. Match the Gradle and build-local.sh version fields when updating.
 
 ## Verify the Shizuku sources
 

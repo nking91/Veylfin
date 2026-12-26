@@ -19,6 +19,7 @@ public final class Appearance extends android.app.Application {
     }
     @Override public void onCreate(){
         super.onCreate();
+        EventLog.init(this);
         localized(this);
     }
 }

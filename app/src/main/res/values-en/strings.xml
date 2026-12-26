@@ -1,5 +1,5 @@
 <resources>
-  <string name="rules">Rules</string>
+  <string name="dns_apply">Apply</string>
   <string name="wifi">Wi-Fi</string>
   <string name="mobile">Mobile</string>
   <string name="none">Offline</string>
@@ -18,7 +18,7 @@
   <string name="lookup">Address</string>
   <string name="hide">Hide</string>
   <string name="disabled">Turn on location in Android settings.</string>
-  <string name="refused">Access denied. Grant permission in app settings. Network rules are still running.</string>
+  <string name="refused">Access denied. Grant permission in app settings.</string>
   <string name="looking">Getting location…</string>
   <string name="no_fix">No recent location. Check location settings and try again.</string>
   <string name="meters">±%d m</string>
@@ -49,7 +49,6 @@
   <string name="cz_dirty">Restore unconfirmed. Select Veylfin as the mock location app and tap Reset. Restart your phone if the issue persists.</string>
   <string name="cz_cleanup">Reset</string>
   <string name="cz_notice">Mock location active</string>
-  <string name="rightst">Network rules require Shizuku in ADB mode. Select the mock location app in Developer options.</string>
   <string name="map_help">Tap to select. Drag to move or pinch to zoom. Overview without streets · Natural Earth</string>
   <string name="map_error">Map unavailable. Enter coordinates.</string>
   <string name="label">Point name</string>
@@ -98,7 +97,6 @@
   <string name="dns_name">Profile name</string>
   <string name="dns_host">DNS hostname</string>
   <string name="dns_save">Save</string>
-  <string name="wifi_list">Known Wi-Fi</string>
   <string name="search_apps">Search</string>
   <string name="app_wait">Waiting for app</string>
   <string name="profile_work_label">Work · Shelter</string>
@@ -109,6 +107,6 @@
   <string name="profile_return">Resuming mock location…</string>
   <string name="profile_unknown">Paused · unknown profile</string>
   <string name="profile_error">Mock location stopped · check Shizuku</string>
-    <string name="wifi_guard">Unknown Wi-Fi protection</string>
     <string name="pause_risk">GPS paused. Apps may see your real location.</string>
+    <string name="log_record">Record log</string>
 </resources>

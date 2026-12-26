@@ -6,9 +6,9 @@ Report security concerns privately to the maintainer, nking91. Use GitHub's **Se
 
 ## Scope of this alpha
 
-* Shizuku grants broad ADB capabilities. Only grant it to a build you trust. Revoke it after stopping automation and checking DNS recovery.
+* Shizuku grants broad ADB capabilities. Only grant it to a build you trust. You can revoke it after choosing a DNS server.
 * App rules depend on delayed Android usage events. Profile detection can fail. Location pauses affect the whole device.
-* Android or your VPN app may reconnect or change networks independently. A crash or loss of Shizuku can prevent automatic DNS recovery.
-* A reported status is not a guarantee of VPN routing, encrypted traffic or anonymity. A Wi-Fi name can be spoofed.
+* The selected DNS stays in Android settings after Veylfin is removed. Restoring the previous DNS requires Shizuku.
+* A reported status is not a guarantee of VPN routing, encrypted traffic or anonymity.
 * Local rules use Android Keystore and AES-GCM. This does not protect an unlocked or compromised device from all local access.
 * No independent security audit or broad device compatibility certification is claimed.

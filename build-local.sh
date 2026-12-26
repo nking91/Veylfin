@@ -19,12 +19,12 @@ mkdir -p gen classes tests
 find classes gen tests -name "*.class" -delete
 rm -f res.zip classes.dex raw.apk aligned.apk
 java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -d tests \
-  "$S/java/$J"/{UiLanguage,SetupFlow,Policy,NetPlan,NetworkRules,ProfilePolicy,DnsProfile,Place,PauseRule,FixPolicy}.java \
+  "$S/java/$J"/{UiLanguage,SetupFlow,Policy,ProfilePolicy,DnsProfile,DnsState,LogText,Place,PauseRule,FixPolicy}.java \
   "$S/../test/java/$J"/*.java
 for suite in PolicyTest NetworkTest SetupTest LanguageTest; do
     java -cp tests "local.privacy.control.$suite"
 done
-sed 's/<manifest /<manifest package="local.privacy.control.preview" android:versionCode="35" android:versionName="0.8.1-alpha.3" /' $S/AndroidManifest.xml >AndroidManifest.xml
+sed 's/<manifest /<manifest package="local.privacy.control.preview" android:versionCode="43" android:versionName="0.8.3-alpha.1" /' $S/AndroidManifest.xml >AndroidManifest.xml
 "$B"/aapt2 compile --dir $S/res -o res.zip
 "$B"/aapt2 link -A $S/assets -I "$A" --manifest AndroidManifest.xml --min-sdk-version 29 --target-sdk-version 35 --custom-package local.privacy.control --java gen -o raw.apk res.zip
 java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -classpath "$A:$S/../../libs/api.jar:$S/../../libs/aidl.jar:$S/../../libs/shared.jar:$S/../../libs/provider.jar" -d classes gen/$J/R.java $S/java/$J/*.java

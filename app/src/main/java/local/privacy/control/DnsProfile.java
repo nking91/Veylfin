@@ -21,34 +21,10 @@ final class DnsProfile {
         if(i>=0)for(int j=0;j<servers.length;j++)if(key.equals(servers[j][i]))return providers()[j]+" · "+levels()[i];
         return "Android";
     }
-    static boolean compatible(String a,String b){return tier(a)>=0&&tier(a)==tier(b)&&!a.equals(b);}
     static boolean validServer(String value){
         try{return value!=null&&value.equals(normalize(value));}catch(IllegalArgumentException ex){return false;}
     }
-    static boolean pair(String primary,String other,boolean own,boolean ownBackup){
-        if(!validServer(other)||other.equals(primary))return false;
-        if(SAVED.equals(primary)||own)return ownBackup;
-        return compatible(primary,other);
-    }
-    static String original(String current,String previous,String replacement){
-        if(!validServer(current))return "";
-        return current.equals(replacement)&&validServer(previous)?previous:current;
-    }
     static final String AUTO="@auto", OFF="@off";
-    static final String SAVED="@saved";
-    static String source(boolean enabled,boolean saved,String key){
-        if(!enabled)return "";
-        if(!saved&&!system(key)&&key!=null){
-            try{return normalize(key);}catch(IllegalArgumentException ignored){}
-        }
-        return SAVED;
-    }
-    static String mobileMode(String value){
-        if(value==null||value.isEmpty()||"null".equals(value))return "opportunistic";
-        normalize(value);
-        return "hostname";
-    }
-    static boolean system(String v){return AUTO.equals(v)||OFF.equals(v);}
     static String normalize(String s){
         String name=s.trim().toLowerCase(Locale.ROOT);
         if(name.length()>253||!name.contains(".")||!name.matches("[a-z0-9.-]+"))throw new IllegalArgumentException();
@@ -58,16 +34,9 @@ final class DnsProfile {
         if(!parts[parts.length-1].matches("[a-z][a-z0-9-]*"))throw new IllegalArgumentException();
         return name;
     }
-    static String target(String chosen,boolean mobileOnly,boolean known,boolean mobile,boolean wifi,boolean vpn){
-        if(!mobileOnly||system(chosen)||chosen.isEmpty())return chosen;
-        if(!known)return "";
-        if(wifi||vpn)return OFF;
-        return mobile?chosen:"";
-    }
     enum Status { UNKNOWN, PENDING, MATCH, OTHER, UNVERIFIED }
     static Status check(String target,boolean known,boolean active,String reported){
         if(!known||target.isEmpty())return Status.UNKNOWN;
-        if(OFF.equals(target))return active||reported!=null?Status.OTHER:Status.UNVERIFIED;
         if(AUTO.equals(target))return reported!=null?Status.OTHER:Status.UNVERIFIED;
         if(target.equalsIgnoreCase(reported))return active?Status.MATCH:Status.PENDING;
         return Status.OTHER;

@@ -54,17 +54,6 @@ final class Vault {
         String value="v2:"+Base64.encodeToString(cipher.getIV(),2)+":"+Base64.encodeToString(cipher.doFinal(data.toString().getBytes(UTF_8)),2);
         if(!prefs(c).edit().putString(slot,value).commit())throw new java.io.IOException();
     }
-    static Set<String> knownWifi(JSONObject o)throws Exception{
-        Set<String> result=new LinkedHashSet<>();
-        if(o.has("knownWifi")){
-            JSONArray names=o.getJSONArray("knownWifi");
-            for(int i=0;i<names.length();i++){
-                String name=names.getString(i);
-                if(NetworkRules.validName(name))result.add(name);
-            }
-        }
-        return result;
-    }
     static Set<String> apps(JSONObject o)throws Exception{
         Set<String> result=new TreeSet<>();
         if(o.has("apps")){

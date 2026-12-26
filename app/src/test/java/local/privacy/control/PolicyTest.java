@@ -12,20 +12,9 @@ public class PolicyTest {
             ||DnsProfile.check("dns.google",true,false,"dns.google")!=DnsProfile.Status.PENDING
             ||DnsProfile.check("dns.google",true,true,"dns.quad9.net")!=DnsProfile.Status.OTHER
             ||DnsProfile.check("dns.google",false,false,null)!=DnsProfile.Status.UNKNOWN
-            ||DnsProfile.check(DnsProfile.OFF,true,false,null)!=DnsProfile.Status.UNVERIFIED
             ||DnsProfile.check(DnsProfile.AUTO,true,true,null)!=DnsProfile.Status.UNVERIFIED)
             throw new AssertionError("Private DNS");
-        for(int i=0;i<32;i++){
-            boolean only=(i&1)>0, known=(i&2)>0,m=(i&4)>0,w=(i&8)>0,v=(i&16)>0;
-            String result=DnsProfile.target("dns.google",only,known,m,w,v);
-            String expected="dns.google";
-            if(only){
-                if(!known||!(m||w||v)) expected="";
-                else if(w||v) expected=DnsProfile.OFF;
-            }
-            if(!expected.equals(result))throw new AssertionError(i);
-        }
-        System.out.println("52 DNS checks passed");
+        System.out.println("DNS name checks passed");
         if(status(false,true)!=State.UNKNOWN||status(false,false)!=State.UNKNOWN
             ||status(true,true)!=State.ON||status(true,false)!=State.OFF
             ||transport(false,false,false,false)!=State.UNKNOWN

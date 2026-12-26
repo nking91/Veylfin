@@ -7,8 +7,8 @@ final class DnsState {
     DnsState(String mode,String host){
         if(!("off".equals(mode)||"opportunistic".equals(mode)||"hostname".equals(mode)||"null".equals(mode)))
             throw new IllegalArgumentException();
-        if(!("null".equals(host)||host.isEmpty()||DnsProfile.validServer(host)))throw new IllegalArgumentException();
-        if("hostname".equals(mode)&&!DnsProfile.validServer(host))throw new IllegalArgumentException();
+        // Android or another app may have stored a hostname that Veylfin itself would not accept.
+        if(!host.isEmpty()&&!host.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,252}"))throw new IllegalArgumentException();
         this.mode=mode;this.host=host;
     }
     static DnsState parse(String s){
@@ -18,9 +18,12 @@ final class DnsState {
     }
     String encode(){return mode+"|"+host;}
     DnsState target(String server){
-        if(DnsProfile.OFF.equals(server))return new DnsState("off",host);
         if(DnsProfile.AUTO.equals(server))return new DnsState("opportunistic",host);
-        if(DnsProfile.SAVED.equals(server))return new DnsState(DnsProfile.mobileMode(host),host);
+        if(DnsProfile.OFF.equals(server))return new DnsState("off","");
         return new DnsState("hostname",DnsProfile.normalize(server));
+    }
+    /** The state to return to later. A change made outside Veylfin becomes the new starting point. */
+    static String original(String now,String saved,String expected){
+        return saved.isEmpty()||!now.equals(expected)?now:saved;
     }
 }

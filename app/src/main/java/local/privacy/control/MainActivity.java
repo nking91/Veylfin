@@ -216,7 +216,7 @@ public final class MainActivity extends Activity {
                     case PRECISE -> granted(ACCESS_FINE_LOCATION);
                     case NOTIFICATIONS -> noticesReady();
                     case USAGE -> CzechService.usage(MainActivity.this);
-                    case BRIDGE -> NetworkService.authorized();
+                    case BRIDGE -> SystemBridge.authorized();
                 };
             }catch(RuntimeException ignored){return false;}
         }
@@ -300,14 +300,14 @@ public final class MainActivity extends Activity {
             if(stage==SetupFlow.WELCOME){
                 LinearLayout p=page(R.mipmap.angler_fish,"Veylfin   ·   1 / 2",
                     tr("Добро пожаловать в Veylfin","Welcome to Veylfin"),
-                    tr("Решай, какое местоположение показывать приложениям и как телефон подключается к сети.",
-                       "Choose what location apps see and how your phone connects to the network."));
+                    tr("Решай, какое местоположение показывать приложениям и какой DNS использует телефон.",
+                       "Choose what location apps see and which DNS your phone uses."));
                 menuNote(p,R.drawable.ui_0,tr("Подмена GPS","Mock GPS"),
                     tr("Выбери точку на карте. После запуска приложения смогут получать её координаты вместо твоих.",
                        "Pick a point on the map. Once you start mock GPS, apps can receive those coordinates instead of yours."));
-                menuNote(p,R.drawable.ui_6,tr("Управление сетью","Network controls"),
-                    tr("Настрой, когда использовать Wi-Fi, VPN и частный DNS. Например, на незнакомой сети можно сохранить VPN.",
-                       "Set rules for Wi-Fi, VPN and Private DNS. For example, keep your VPN connected on unfamiliar Wi-Fi."));
+                menuNote(p,R.drawable.ui_6,tr("Свой DNS","Custom DNS"),
+                    tr("Выбери сервер один раз. Он работает в любой сети: Wi-Fi, мобильной и через VPN.",
+                       "Pick a server once. It applies on any network: Wi-Fi, mobile and VPN."));
                 action(p,tr("Далее","Next"),true,()->go(SetupFlow.PRIVACY));
             }else if(stage==SetupFlow.PRIVACY){
                 LinearLayout p=page(R.drawable.ui_14,"Veylfin   ·   2 / 2",
@@ -316,8 +316,8 @@ public final class MainActivity extends Activity {
                        "Veylfin encrypts saved places and rules on your device. It does not record your location history."));
                 paragraph(p,tr("Подмена действует на весь телефон. Во время паузы приложения с доступом к геолокации могут увидеть настоящее место. Подмена GPS не скрывает IP-адрес.",
                     "Mock GPS applies across the device. While paused, apps with location access can see your real location. Mock GPS does not hide your IP address."));
-                paragraph(p,tr("Дальше ты сам выдашь нужные доступы. Любой шаг можно отложить и вернуться к нему через замок. Подмена и правила запускаются отдельно.",
-                    "Next, choose which permissions to grant. You can defer any step and return via the lock icon. Start mock GPS and network rules separately."));
+                paragraph(p,tr("Дальше ты сам выдашь нужные доступы. Любой шаг можно отложить и вернуться к нему через замок. Подмена GPS и свой DNS настраиваются отдельно.",
+                    "Next, choose which permissions to grant. You can defer any step and return via the lock icon. Start mock GPS and choose DNS separately."));
                 action(p,tr("Настроить разрешения","Set up permissions"),true,()->go(SetupFlow.ACCESS));
                 action(p,tr("Назад","Back"),false,this::back);
             }else check();
@@ -399,8 +399,8 @@ public final class MainActivity extends Activity {
             boolean request=canRequestBridge();
             Intent launch=getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
             step(R.drawable.ui_10,tr("Доступ через Shizuku","Shizuku access"),
-                tr("Для сетевых правил и исключений профилей нужны широкие права ADB. Они позволяют менять системные настройки Wi-Fi и DNS.",
-                   "Network rules and profile exceptions need broad ADB privileges. These allow changes to system Wi-Fi and DNS settings."),
+                tr("Для смены DNS и исключений профилей нужны широкие права ADB. Veylfin меняет через них только частный DNS.",
+                   "DNS changes and profile exceptions need broad ADB privileges. Veylfin only uses them to change Private DNS."),
                 request?tr("Разреши Veylfin доступ в окне Shizuku.","Allow Veylfin in the Shizuku prompt."):
                 launch==null?tr("Shizuku не найден. Установи его отдельно для этих функций или отложи шаг.",
                     "Shizuku was not found. Install it separately for these features or skip this step."):
@@ -420,7 +420,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizResult);
         try{sea=SeaTheme.valueOf(getPreferences(MODE_PRIVATE).getString("seaTheme","OCEAN"));}
         catch(IllegalArgumentException ex){sea=SeaTheme.OCEAN;}
-        BLUE=sea.accent;
+        BLUE=sea.accent;dropAutomation();
         protect(getPreferences(MODE_PRIVATE).getBoolean("secure",true));
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(glass(Glass.SKY));
@@ -585,17 +585,16 @@ public final class MainActivity extends Activity {
     }
     private TextView heading;
     private ImageButton gear;
-    private boolean appsOpen,networkOpen;
-    private LinearLayout fold(LinearLayout parent,String title,boolean apps){
+    private boolean appsOpen;
+    private LinearLayout fold(LinearLayout parent,String title){
         LinearLayout panel=new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        TextView toggle=menu(parent,apps?R.drawable.ui_4:R.drawable.ui_10,title,()->{
-            if(apps){appsOpen=!appsOpen;if(appsOpen&&panel.getChildCount()==0)ruleCard(panel);}
-            else networkOpen=!networkOpen;
-            reveal(panel,apps?appsOpen:networkOpen);
+        TextView toggle=menu(parent,R.drawable.ui_4,title,()->{
+            appsOpen=!appsOpen;if(appsOpen&&panel.getChildCount()==0)ruleCard(panel);
+            reveal(panel,appsOpen);
         });
         parent.addView(panel,-1,-2);panel.setTag(toggle);
-        reveal(panel,apps?appsOpen:networkOpen);
+        reveal(panel,appsOpen);
         return panel;
     }
     private void reveal(LinearLayout panel,boolean open){
@@ -709,170 +708,43 @@ public final class MainActivity extends Activity {
     }
     private TextView netStatus;
     private Button netAction;
-    private boolean savedMode(){return getPreferences(MODE_PRIVATE).getBoolean("savedDns",true)||desired.isEmpty()||DnsProfile.system(desired);}
-    private String dnsSource(){return savedMode()?systemTitle():desiredLabel;}
     private void message(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
-    private void paintAuto(){
-        if(netStatus==null||netAction==null)return;
-        if(supplier!=null&&!dnsSource().contentEquals(supplier.getText()))supplier.setText(dnsSource());
-        boolean active=NetworkService.running;
-        netStatus.setText(NetworkService.problem?NetworkService.status:active?tr("●  Автоматизация активна","●  Automation active"):tr("Автоматизация выключена","Automation off"));
-        netStatus.setTextColor(outline()?(NetworkService.problem?sea.accent:0xffeeeeee):NetworkService.problem?0xffffa794:active?0xff83edbe:MUTED);
-        if(active&&!NetworkService.dnsWarning.isEmpty()&&!NetworkService.dnsWarning.equals(NetworkService.status))
-            netStatus.append("\n"+NetworkService.dnsWarning);
-        if(NetworkService.restoring||!active&&DnsJournal.pending(this))netStatus.setText(NetworkService.restoring?
-            tr("Возврат DNS…","Restoring DNS…"):tr("Проверь DNS · Безопасность","Check DNS · Security"));
-        if(active&&NetworkService.unfamiliar)netStatus.append(tr("\nНезнакомая сеть","\nUnknown network"));
-        netAction.setText(active?tr("Остановить","Stop"):tr("Запустить","Start"));
-    }
-    private final Runnable netTick=new Runnable(){
-        public void run(){if(visible){paintAuto();if(++accessTicks%4==0)updateAccess();main.postDelayed(this,1200);}}
-    };
-    private void wifiList(Set<String> names,Runnable redraw){wifiList(names,redraw,false);}
-    private void wifiList(Set<String> names,Runnable redraw,boolean allowEmpty){
-        try{
-            LinearLayout panel=new LinearLayout(this);
-            panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(20),dp(6),dp(20),dp(6));
-            text(panel,0,14,MUTED).setText(tr("По одному имени в строке. Регистр важен. Имя сети можно подделать.","One name per line. Case sensitive. Network names can be spoofed."));
-            EditText field=new EditText(this);
-            field.setSaveEnabled(false);field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-            field.setMinLines(2);field.setMaxLines(5);field.setHint(tr("Домашняя сеть\nРабота","Home network\nWork"));
-            field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            field.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-            field.setText(String.join("\n",names));panel.addView(field,-1,-2);
-            Button add=button(panel,R.string.wifi_list,false,v->currentNetwork(current->{
-                if(!field.isAttachedToWindow())return;
-                String value=field.getText().toString();
-                if(!Arrays.asList(value.split("\n")).contains(current))
-                    field.append((value.isEmpty()||value.endsWith("\n")?"":"\n")+current);
-                else message(tr("Сеть уже в списке","Already listed"));
-            }));
-            add.setText(tr("＋ Добавить текущий Wi-Fi","＋ Add current Wi-Fi"));
-            ScrollView view=new ScrollView(this);view.addView(panel);
-            AlertDialog dialog=new Sheet(this).setTitle(R.string.wifi_list).setView(view)
-                .setPositiveButton(tr("Сохранить","Save"),null).setNegativeButton(android.R.string.cancel,null).show();
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-                Set<String> result=new LinkedHashSet<>();
-                for(String name:field.getText().toString().split("\n")){
-                    if(name.isEmpty())continue;
-                    if(!NetworkRules.validName(name)){field.setError(tr("Проверь имя сети · до 32 байт без кавычек","Check the name · up to 32 bytes without quotes"));return;}
-                    result.add(name);
-                }
-                if(!allowEmpty&&result.isEmpty()){field.setError(tr("Укажи сеть или выбери «Любая сеть»","Enter a network or choose Any network"));return;}
-                names.clear();names.addAll(result);dialog.dismiss();redraw.run();
-            });
-        }catch(Exception e){say(R.string.vault_error);}
-    }
-    private final String[] targets={"DNS","VPN","Wi-Fi"};
-    private String[][] ruleLabels(){return new String[][]{
-        {tr("Всегда","Always"),tr("Кроме Wi-Fi","Except on Wi-Fi"),tr("Кроме VPN","Except with VPN"),tr("Кроме Wi-Fi и VPN","Except on Wi-Fi or VPN")},
-        {tr("Всегда","Always"),tr("Кроме Wi-Fi","Except on Wi-Fi"),tr("Кроме DNS","Except with DNS"),tr("Кроме Wi-Fi и DNS","Except on Wi-Fi or DNS")},
-        {tr("Всегда","Always"),tr("Кроме VPN","Except with VPN"),tr("Кроме DNS","Except with DNS"),tr("Кроме VPN и DNS","Except with VPN or DNS")}};}
-    private final int[] icons={R.drawable.dns_icon_6,R.drawable.ui_9,R.drawable.ui_7};
-    private NetPlan plan;
+    private DnsProfile.Status dnsState=DnsProfile.Status.UNKNOWN;
+    private boolean overVpn,foreignDns,onMobile;
     private TextView supplier;
-    private void automationCard(LinearLayout c){
-        try{plan=PlanStore.read(this);}catch(Exception e){plan=null;text(c,R.string.vault_error,15,MUTED);return;}
-        netAction=button(c,R.string.rules,true,v->manageAuto());
-        LinearLayout form=new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        c.addView(form,0,new LinearLayout.LayoutParams(-1,-2));
-        drawForm(form);paintAuto();
+    private void dnsCard(LinearLayout c){
+        supplier=entry(c,R.drawable.dns_icon_6,tr("Сервер DNS","DNS server"),"",this::dnsPicker);
+        netStatus=text(c,0,14,MUTED);
+        netAction=button(c,R.string.dns_apply,true,v->toggleDns());
+        paintDns();
     }
-    private void drawForm(LinearLayout form){
-        String[][] choices=ruleLabels();
-        form.removeAllViews();
-        LinearLayout line=stack(form,true);
-        Button normal=button(line,R.string.rules,!plan.manual,v->selectMode(form,false));
-        normal.setText(tr("По умолчанию","Default"));
-        Button custom=button(line,R.string.rules,plan.manual,v->selectMode(form,true));
-        custom.setText(tr("Вручную","Manual"));
-        normal.setTextSize(14);custom.setTextSize(14);
-        if(plan.manual){
-            for(int i:new int[]{0,2,1}){
-                final int key=i;
-                entry(form,icons[key],targets[key],choices[key][plan.except[key]],()->{
-                    new Sheet(this).setTitle(targets[key])
-                      .setSingleChoiceItems(choices[key],plan.except[key],(d,index)->{
-                        d.dismiss();
-                        try{
-                            NetPlan next=PlanStore.read(this);next.except[key]=index;
-                            commit(form,next);
-                        }catch(Exception e){say(R.string.vault_error);}
-                      }).setNegativeButton(tr("Отмена","Cancel"),null).show();
-                });
-            }
-        }else{
-            Button note=button(form,R.string.rules,false,v->defaultsInfo());
-            note.setText(tr("ⓘ  Как это работает","ⓘ  How it works"));
-            text(form,0,14,MUTED).setText(tr("Любой Wi-Fi · Любой VPN · DNS из Android","Any Wi-Fi · Any VPN · Android DNS"));
-            supplier=null;
-            return;
-        }
-        TextView heading=text(form,0,13,MUTED);heading.setText(tr("ВЫБОР","SELECTION"));heading.setPadding(dp(6),dp(14),0,dp(2));
-        entry(form,icons[2],tr("Сети Wi-Fi","Wi-Fi networks"),scope(plan.dnsWifi,tr("Любая сеть","Any network")),()->{
-            try{
-                NetPlan next=PlanStore.read(this);
-                Picker p=new Picker(tr("Сети Wi-Fi","Wi-Fi networks"));
-                p.row(10,tr("Любая сеть","Any network"),tr("Все сети Wi-Fi","All Wi-Fi networks"),next.dnsWifi.isEmpty(),()->{next.dnsWifi.clear();commit(form,next);});
-                p.row(10,tr("Добавить текущий Wi-Fi","Add current Wi-Fi"),tr("В список выбранных сетей","Add to selected networks"),false,()->currentNetwork(name->{
-                    if(!form.isAttachedToWindow()||!plan.manual)return;
-                    next.dnsWifi.add(name);commit(form,next);message(tr("В списке · ","Listed · ")+name);
-                }));
-                p.row(11,tr("Конкретные сети","Specific networks"),tr("Выбрать по имени","Select by name"),!next.dnsWifi.isEmpty(),()->wifiList(next.dnsWifi,()->commit(form,next)));
-                p.show();
-            }catch(Exception e){say(R.string.vault_error);}
-        });
-        String vpn=scope(plan.wifiClients,tr("Любой VPN","Any VPN"));
-        if(plan.wifiClients.size()==1)try{
-            vpn=getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(vpn,0)).toString();
-        }catch(Exception ignored){}
-        entry(form,icons[1],tr("Приложения VPN","VPN apps"),vpn,()->{
-            try{
-                NetPlan next=PlanStore.read(this);
-                clientScope(next.wifiClients,()->commit(form,next));
-            }catch(Exception e){say(R.string.vault_error);}
-        });
-        supplier=entry(form,icons[0],tr("Поставщик DNS","DNS provider"),dnsSource(),this::dnsPicker);
+    private boolean dnsInUse(){return dnsState==DnsProfile.Status.MATCH||dnsState==DnsProfile.Status.PENDING;}
+    private void paintDns(){
+        if(netStatus==null||netAction==null||supplier==null)return;
+        boolean none=desired.isEmpty(),good=dnsState==DnsProfile.Status.MATCH;
+        supplier.setText(!none?labelDns(desired):foreignDns?tr("Задан в настройках Android","Set in Android settings"):tr("Не выбран","Not selected"));
+        String line;
+        if(pendingJob!=null)line=tr("Применяется…","Applying…");
+        else if(none)line=tr("DNS только на мобильной. Wi-Fi и VPN не работают вместе.","DNS on mobile only. Wi-Fi and VPN never run together.");
+        else line=switch(dnsState){
+            case MATCH -> tr("●  Включён на мобильной","●  On for mobile");
+            case PENDING -> tr("Сервер задан, но не отвечает. Проверь интернет и адрес сервера.","Server is set but not responding. Check the connection and hostname.");
+            case UNKNOWN -> tr("Нет подключения к сети","No network connection");
+            default -> onMobile?tr("Android сейчас не использует этот сервер. Нажми «Применить».","Android is not using this server. Tap Apply."):
+                tr("Выключен: Wi-Fi или VPN. Они не работают вместе.","Off: Wi-Fi or VPN. They never run together.");
+        };
+        netStatus.setText(line);
+        netStatus.setTextColor(outline()?0xffeeeeee:good?0xff83edbe:none||dnsState==DnsProfile.Status.UNKNOWN?MUTED:0xffffcb80);
+        netAction.setText(none?tr("Выбрать DNS","Choose DNS"):tr("Отключить","Turn off"));
+        netAction.setEnabled(pendingJob==null);
     }
-    private String scope(Set<String> names,String any){
-        return names.isEmpty()?any:names.size()==1?names.iterator().next():tr("Выбрано · ","Selected · ")+names.size();
+    private void toggleDns(){
+        if(desired.isEmpty())dnsPicker();
+        else chooseServer("");
     }
-    private void defaultsInfo(){
-        new Sheet(this).setTitle(tr("По умолчанию","Default"))
-            .setMessage(tr("На мобильной сети без VPN используется DNS Android. Любой Wi-Fi или VPN выключает частный DNS.\n\nПодключение любого Wi-Fi с интернетом отключает активный VPN, если клиент поддерживает управление. Подключение любого VPN выключает Wi-Fi. После отключения VPN телефон остаётся на мобильной сети с частным DNS. Если мобильной связи нет, Wi-Fi нужно включить вручную.\n\nЕсли включена защита чужих сетей, на них VPN сохраняется, а без VPN используется выбранный DNS.","Android DNS is used on mobile data without VPN. Any Wi-Fi or VPN disables private DNS.\n\nConnecting to Wi-Fi with internet disconnects the active VPN if the client supports it. Connecting to a VPN turns off Wi-Fi. Disconnecting leaves the phone on mobile data with private DNS. Without mobile service, turn on Wi-Fi manually.\n\nUnknown Wi-Fi protection keeps VPN connected on those networks and uses the selected DNS without VPN."))
-            .setPositiveButton(tr("Понятно","Got it"),null).show();
-    }
-    private void selectMode(LinearLayout form,boolean manual){
-        if(manual==plan.manual){if(!manual)defaultsInfo();return;}
-        try{
-            NetPlan next=PlanStore.read(this);next.manual=manual;
-            if(manual&&NetworkService.running){
-                new Sheet(this).setTitle(tr("Применить ручные правила?","Apply manual rules?"))
-                  .setMessage(describe(next)+tr("\nМогут измениться подключение VPN и расход мобильных данных.","\nVPN connectivity and mobile data usage may change."))
-                  .setPositiveButton(tr("Применить","Apply"),(d,i)->commit(form,next)).setNegativeButton(tr("Отмена","Cancel"),null).show();
-            }else commit(form,next);
-        }catch(Exception e){say(R.string.vault_error);}
-    }
-    private String describe(NetPlan value){
-        String[][] choices=ruleLabels();
-        if(!value.manual)return tr("По умолчанию\n","Default\n");
-        StringBuilder b=new StringBuilder();
-        for(int i:new int[]{0,2,1})b.append(targets[i]).append(" · ").append(choices[i][value.except[i]]).append("\n");
-        return b.toString();
-    }
-    private void commit(LinearLayout form,NetPlan next){
-        if(next.manual&&!next.stable()){
-            new Sheet(this).setTitle(tr("Правила зациклятся","Conflicting rules"))
-              .setMessage(tr("Одно правило отменяет другое. Выбери «Всегда» для одного пункта, затем настрой остальные.","One rule reverses another. Select Always for one item, then adjust the others."))
-              .setPositiveButton(tr("Понятно","Got it"),null).show();return;
-        }
-        try{
-            PlanStore.save(this,next);plan=next;drawForm(form);
-            if(NetworkService.running)reloadDns();
-            paintAuto();updateAccess();
-        }catch(Exception e){say(R.string.vault_error);}
-    }
+    private final Runnable accessTick=new Runnable(){
+        public void run(){if(visible){updateAccess();main.postDelayed(this,4800);}}
+    };
     private TextView entry(LinearLayout parent,int icon,String title,String hint,Runnable click){
         LinearLayout row=stack(parent,true);
         if(flat()&&parent.getChildCount()>1){
@@ -889,31 +761,6 @@ public final class MainActivity extends Activity {
         TextView arrow=text(row,0,22,MUTED);arrow.setText("›");arrow.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
         return sub;
     }
-    private void clientScope(Set<String> clients,Runnable redraw){
-        Picker p=new Picker(tr("Выбор VPN","Select VPN"));
-        Set<String> chosen=new LinkedHashSet<>(clients);
-        Map<String,String> labels=new TreeMap<>();
-        for(String key:clients)labels.put(key,key);
-        android.content.pm.PackageManager pm=getPackageManager();
-        for(android.content.pm.ResolveInfo a:pm.queryIntentServices(new Intent(VpnService.SERVICE_INTERFACE),0)){
-            if(!"android.permission.BIND_VPN_SERVICE".equals(a.serviceInfo.permission))continue;
-            labels.put(a.serviceInfo.packageName,a.serviceInfo.applicationInfo.loadLabel(pm).toString());
-        }
-        p.row(9,tr("Любой VPN","Any VPN"),tr("Без ограничений","No restrictions"),clients.isEmpty(),()->{clients.clear();redraw.run();});
-        text(p.box,0,14,MUTED).setText(tr("Выбери VPN. Для управления через шторку добавь плитку подключения и один раз запусти VPN вручную. При нескольких отмеченных VPN запускается последний активный или первый выбранный.","Select a VPN. For Quick Settings control, add its tile and connect manually once. With multiple VPNs, the last active or first selected one starts."));
-        for(String key:labels.keySet()){
-            CheckBox cb=new CheckBox(this);if(outline())cb.setButtonTintList(OutlineStyle.CONTROLS);int tiles=VpnClient.tiles(this,key).size();
-            cb.setText(labels.get(key)+" · "+(NetworkService.TS.equals(key)?tr("команды","commands"):tiles==1?tr("через плитку","via tile"):tr("только реакция","detect only")));cb.setTextColor(WHITE);
-            cb.setMinHeight(dp(48));cb.setChecked(chosen.contains(key));
-            cb.setOnCheckedChangeListener((w,on)->{tap(w);if(on)chosen.add(key);else chosen.remove(key);});
-            p.box.addView(cb,-1,-2);
-        }
-        button(p.box,R.string.dns_save,true,v->{
-            if(chosen.isEmpty()){message(tr("Выбери VPN или нажми «Любой VPN»","Select a VPN or tap Any VPN"));return;}
-            clients.clear();clients.addAll(chosen);p.dialog.dismiss();redraw.run();
-        });p.show();
-    }
-    private int accessTicks;
     private TextView accessDot;
     private boolean needStats,needProfiles;
     private int resumeSetup;
@@ -924,7 +771,6 @@ public final class MainActivity extends Activity {
             needProfiles=data.optBoolean("skipWork")||data.optBoolean("skipPrivate");
         }catch(Exception e){needStats=true;needProfiles=true;}
     }
-    private boolean requiresBridge(){return needProfiles||(plan!=null&&plan.active());}
     private boolean noticesReady(){
         return CzechService.notices(this)&&(android.os.Build.VERSION.SDK_INT<33||granted(android.Manifest.permission.POST_NOTIFICATIONS));
     }
@@ -932,9 +778,9 @@ public final class MainActivity extends Activity {
         if(accessDot==null||tab!=0||lm==null)return;
         boolean gps=CzechService.selected(this)&&lm.isLocationEnabled()&&granted(ACCESS_FINE_LOCATION);
         boolean stats=!needStats||CzechService.usage(this);
-        boolean bridge=NetworkService.authorized();
-        boolean ok=gps&&noticesReady()&&stats&&(!requiresBridge()||bridge);
-        boolean blocked=!noticesReady()||(!gps&&(!requiresBridge()||!bridge));
+        boolean bridge=SystemBridge.authorized();
+        boolean ok=gps&&noticesReady()&&stats&&(!needProfiles||bridge);
+        boolean blocked=!noticesReady()||(!gps&&(!needProfiles||!bridge));
         accessDot.setText(ok?"✓":blocked?"×":"!");
         accessDot.setTextColor(ok?0xff85f6b6:blocked?0xffffa7ac:0xffffcd89);
         accessDot.setBackground(feedback(ok?0xff103d32:blocked?0xff53252f:0xff46371c,INK,0x33ffffff));
@@ -953,15 +799,13 @@ public final class MainActivity extends Activity {
             p.row(15,tr("Статистика","Usage access"),stats?tr("Разрешена","Allowed"):tr("Для правил приложений","For app rules"),stats,this::usageDialog);
         }
         p.row(16,tr("Уведомления","Notifications"),noticesReady()?tr("Разрешены","Allowed"):tr("Разрешить","Allow"),noticesReady(),this::notificationDialog);
-        if(requiresBridge()){
-            boolean ready=NetworkService.authorized();
-            p.row(17,"Shizuku",ready?tr("Доступ получен","Access granted"):tr("Для сети и профилей","For networks and profiles"),ready,()->{if(!ready)shizuku(88);});
-        }
+        boolean ready=SystemBridge.authorized();
+        p.row(17,"Shizuku",ready?tr("Доступ получен","Access granted"):tr("Для смены DNS и профилей","For DNS changes and profiles"),ready,()->{if(!ready)shizuku(88);});
         p.row(17,tr("Первая настройка","Setup guide"),tr("Пройти по шагам","Walk through permissions"),false,this::restartWelcome);
         p.show();
     }
     private void shizuku(int code){
-        if(NetworkService.authorized()){afterBridge(code);return;}
+        if(SystemBridge.authorized()){afterBridge(code);return;}
         boolean live=false;
         try{live=rikka.shizuku.Shizuku.pingBinder()&&rikka.shizuku.Shizuku.checkSelfPermission()!=0;}catch(Exception ignored){}
         boolean request=live;
@@ -979,18 +823,17 @@ public final class MainActivity extends Activity {
           }).setNegativeButton(tr("Отмена","Cancel"),null).show();
     }
     private void afterBridge(int code){
-        if(isFinishing()||tab!=0)return;
-        if(!NetworkService.authorized()){message(tr("Проверь разрешение и режим ADB в Shizuku","Check Shizuku permission and ADB mode"));return;}
+        if(isFinishing()||tab!=0&&code!=89)return;
+        if(!SystemBridge.authorized()){message(tr("Проверь разрешение и режим ADB в Shizuku","Check Shizuku permission and ADB mode"));return;}
         updateAccess();message(tr("Доступ получен","Access granted"));
         if(code==89&&pendingQuick!=null){Runnable job=pendingQuick;pendingQuick=null;job.run();return;}
-        if(code==86&&!NetworkService.running)manageAuto();
         if(code==87&&!CzechService.running)prepareCzech();
     }
     @Override protected void onResume(){
         super.onResume();if(welcome!=null){welcome.check();return;}updateAccess();
         if(tab==5)show(5);
         int code=resumeSetup;resumeSetup=0;
-        if(tab!=0||code==0)return;
+        if(code==0||tab!=0&&code!=89)return;
         if(code==90){
             if(CzechService.selected(this)&&!CzechService.running&&!CzechService.pending(this))prepareCzech();
         }else if(code==91){
@@ -1009,7 +852,7 @@ public final class MainActivity extends Activity {
                 welcome.check();
             }
         });
-        if(code>=86&&code<=89)runOnUiThread(()->{
+        if(code>=87&&code<=89)runOnUiThread(()->{
             if(result==0)afterBridge(code);
             else message(tr("Доступ к Shizuku не выдан","Shizuku permission denied"));
         });
@@ -1021,36 +864,6 @@ public final class MainActivity extends Activity {
     private void openNetworkNotices(){
         try{startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));}
         catch(Exception e){appSettings(R.string.cz_notification);}
-    }
-    private void stopNetwork(){
-        try{
-            if(NetworkService.running&&!NetworkService.restoring)
-                startService(new Intent(this,NetworkService.class).setAction("stop"));
-        }catch(RuntimeException e){message(tr("Останови автоматизацию через уведомление","Stop automation from the notification"));}
-    }
-    private void manageAuto(){
-        if(NetworkService.restoring||pendingJob!=null){message(tr("Дождись завершения операции","Wait for the current operation"));return;}
-        if(!NetworkService.running&&DnsJournal.pending(this)){show(4);return;}
-        if(NetworkService.running){stopNetwork();return;}
-        if(plan==null||!plan.active()){message(tr("Все три пункта настроены вручную. Выбери режим автоматизации.","All three items are set manually. Select an automation mode."));return;}
-        if(android.os.Build.VERSION.SDK_INT>=33&&!granted(android.Manifest.permission.POST_NOTIFICATIONS)){
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},44);return;
-        }
-        if(!getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()){openNetworkNotices();return;}
-        android.app.NotificationChannel channel=getSystemService(android.app.NotificationManager.class).getNotificationChannel(NetworkService.CHANNEL);
-        if(channel!=null&&channel.getImportance()==android.app.NotificationManager.IMPORTANCE_NONE){
-            message(tr("Разреши уведомления автоматизации","Allow automation notifications"));show(5);return;
-        }
-        if(!NetworkService.authorized()){shizuku(86);return;}
-        String summary=describe(plan);
-        new Sheet(this).setTitle(tr("Запустить автоматизацию?","Start automation?"))
-          .setMessage(summary+(plan.mode[0]!=0?"\nDNS · "+(plan.manual?dnsSource():tr("из Android","from Android"))+tr(". При выключении DNS возможны незашифрованные запросы.",". Turning DNS off may allow unencrypted queries."):"")+
-            (plan.switching()?tr("\nПосле отключения VPN Wi-Fi сам не включится, кроме режима Wi-Fi «Всегда». Проверь мобильные данные. Возможны расходы на мобильную связь и перерыв соединения.","\nWi-Fi stays off after VPN disconnects unless Wi-Fi is set to Always. Check mobile data. Charges and interruptions may occur."):"")+
-            tr("\nПри остановке Veylfin попытается вернуть прежний DNS. Wi-Fi и VPN останутся как есть.","\nStopping will attempt to restore DNS. Wi-Fi and VPN stay as they are."))
-          .setPositiveButton(tr("Запустить","Start"),(d,i)->{
-            try{startForegroundService(new Intent(this,NetworkService.class).putExtra("saved",savedMode()));}
-            catch(Exception e){message(tr("Не удалось запустить правила","Could not start rules"));}
-          }).setNegativeButton(android.R.string.cancel,null).show();
     }
     private void usageDialog(){usageDialog(false);}
     private void usageDialog(boolean resume){
@@ -1070,7 +883,7 @@ public final class MainActivity extends Activity {
         atlas=null;query=null;draft=null;draftLine=null;titleField=null;
         try{chosen=Vault.selected(Vault.load(this));}catch(Exception e){say(R.string.vault_error);}
         resetPoint(R.string.idle);
-        ((View)accessDot.getParent()).setVisibility(page==0?View.VISIBLE:View.GONE);readNeeds();netStatus=null;netAction=null;tab=page;body.removeAllViews();nav.removeAllViews();scroll.scrollTo(0,0);
+        ((View)accessDot.getParent()).setVisibility(page==0?View.VISIBLE:View.GONE);readNeeds();netStatus=null;netAction=null;supplier=null;tab=page;body.removeAllViews();nav.removeAllViews();scroll.scrollTo(0,0);
         heading.setText(tab==0?"Veylfin":tab==5?tr("Уведомления","Notifications"):tab==4?tr("Безопасность","Security"):tab==3?tr("Карта","Map"):tr("Настройки","Settings"));
         if(outline())OutlineStyle.title(heading,tab==0,getResources().getDisplayMetrics().density);
         gear.setImageResource(tab==0?(outline()?R.drawable.outline_tune:comic()?R.drawable.comic_tune:flat()?R.drawable.line_tune:R.drawable.ui_2):R.drawable.back);
@@ -1122,52 +935,56 @@ public final class MainActivity extends Activity {
         text(privacy,R.string.capture_note,14,MUTED);
         menu(privacy,R.drawable.line_bell,tr("Уведомления","Notifications"),()->show(5));
         entry(privacy,R.drawable.ui_9,tr("Безопасность","Security"),
-            DnsJournal.pending(this)&&!NetworkService.running?tr("Проверь DNS","Check DNS"):tr("Wi-Fi, DNS и данные","Wi-Fi, DNS and data"),()->show(4));
+            tr("Прежний DNS и данные","Previous DNS and data"),()->show(4));
+        entry(privacy,R.drawable.ui_14,tr("Журнал","Log"),EventLog.enabled()?tr("Запись включена","Recording on"):tr("Запись выключена","Recording off"),this::logSheet);
         section(tr("Описание","About"));
         LinearLayout project=card(CARD);
-        entry(project,(flat()||comic()||outline())?R.drawable.line_info:R.mipmap.angler_fish,tr("О приложении","About"),"Veylfin · 0.8.1-alpha.3",this::about);
+        entry(project,(flat()||comic()||outline())?R.drawable.line_info:R.mipmap.angler_fish,tr("О приложении","About"),"Veylfin · 0.8.3-alpha.1",this::about);
         if(!getString(R.string.support_url).trim().isEmpty())
             entry(project,(flat()||comic()||outline())?R.drawable.line_heart:R.drawable.ui_10,tr("Поддержать","Support"),tr("Добровольный донат","Optional donation"),this::support);
     }
-    private void saveSecurity(JSONObject security){
-        try{
-            Vault.writeSlot(this,"security",security);
-            if(NetworkService.running)reloadDns();
-        }catch(Exception e){say(R.string.vault_error);}
-        show(4);
+    private String logReport(){
+        String version="?";
+        try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
+        return "Veylfin "+version+"\nAndroid "+android.os.Build.VERSION.RELEASE+" (SDK "+android.os.Build.VERSION.SDK_INT+")"
+            +"\n"+android.os.Build.MANUFACTURER+" "+android.os.Build.MODEL+" · "+android.os.Build.DISPLAY
+            +"\nShizuku: "+SystemBridge.access()+"\nDNS: "+LogText.server(desired)+", "+dnsState+"\n\n"+EventLog.read();
+    }
+    private void logSheet(){
+        loadDns();
+        Picker p=new Picker(tr("Журнал","Log"));
+        Switch record=toggle(p.box,R.string.log_record,EventLog.enabled());
+        record.setBackground(null);
+        record.setOnCheckedChangeListener((w,on)->{tap(w);EventLog.enable(on);if(tab==2)show(2);});
+        text(p.box,0,14,MUTED).setText(tr("События DNS, сети и GPS, ошибки и сбои. Хранится только на телефоне, старые записи удаляются. Координаты, имена Wi-Fi и личные адреса DNS не записываются.",
+            "DNS, network and GPS events, errors and crashes. Kept on this phone only, old entries are removed. Coordinates, Wi-Fi names and personal DNS hostnames are never recorded."));
+        button(p.box,android.R.string.copy,true,v->{
+            getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("Veylfin log",logReport()));
+            message(tr("Журнал скопирован","Log copied"));
+        }).setText(tr("Скопировать","Copy"));
+        button(p.box,android.R.string.copy,false,v->{
+            try{startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT,"Veylfin log").putExtra(Intent.EXTRA_TEXT,logReport()),tr("Отправить журнал","Send log")));}
+            catch(RuntimeException e){message(tr("Не удалось отправить. Скопируй журнал.","Could not send. Copy the log instead."));}
+        }).setText(tr("Отправить","Send"));
+        button(p.box,android.R.string.copy,false,v->{EventLog.clear();p.dialog.dismiss();message(tr("Журнал очищен","Log cleared"));})
+            .setText(tr("Очистить","Clear"));
+        String shown=LogText.tail(EventLog.read(),12000);
+        TextView t=text(p.box,0,12,WHITE);
+        t.setTypeface(android.graphics.Typeface.MONOSPACE);t.setTextIsSelectable(true);
+        t.setText(shown.isEmpty()?tr("Записей пока нет","No entries yet"):shown);
+        p.show();
     }
     private void securityScreen(){
-        LinearLayout wifi=card(CARD);
-        try{
-            JSONObject security=Vault.readSlot(this,"security");
-            Set<String> names=Vault.knownWifi(security);
-            Switch guard=toggle(wifi,R.string.wifi_guard,security.optBoolean("guard",false));
-            guard.setBackground(null);guard.setPadding(0,0,0,0);
-            guard.setOnCheckedChangeListener((w,on)->{
-                tap(w);
-                try{saveSecurity(security.put("guard",on));}catch(Exception e){say(R.string.vault_error);}
-            });
-            text(wifi,0,14,MUTED).setText(tr(
-                "При работающей автоматизации на незнакомой сети Veylfin не отключает VPN. Без VPN используется выбранный DNS. Если имя сети скрыто, сеть считается незнакомой. Само имя можно подделать.",
-                "While automation runs, Veylfin keeps VPN connected on unknown Wi-Fi. Without VPN it uses your selected DNS. Hidden names count as unknown. Network names can be spoofed."));
-            entry(wifi,R.drawable.ui_7,tr("Знакомые сети","Known networks"),
-                names.isEmpty()?tr("Все сети незнакомые","All networks are unknown"):String.join(", ",names),
-                ()->wifiList(names,()->{
-                    try{saveSecurity(security.put("knownWifi",new JSONArray(names)));}
-                    catch(Exception e){say(R.string.vault_error);}
-                },true));
-        }catch(Exception e){text(wifi,R.string.vault_error,15,MUTED);}
         LinearLayout dns=card(CARD);
         text(dns,0,18,WHITE).setText(tr("Возврат DNS","DNS recovery"));
         text(dns,0,14,MUTED).setText(tr(
-            "При остановке Veylfin возвращает прежний режим и адрес DNS через Shizuku. Если DNS изменён вручную, выбор сохраняется.",
-            "When stopped, Veylfin restores the prior DNS mode and hostname via Shizuku. Manual changes are preserved."));
-        if(NetworkService.running||NetworkService.restoring){
-            text(dns,0,15,BLUE).setText(NetworkService.running?tr("Автоматизация активна","Automation active"):tr("Возврат DNS…","Restoring DNS…"));
-        }else if(DnsJournal.pending(this)){
-            text(dns,0,15,0xffffcb80).setText(tr("Нужно проверить DNS","Check DNS settings"));
-            menu(dns,R.drawable.ui_11,tr("Восстановить","Restore"),this::recoverDns);
-        }else text(dns,0,14,BLUE).setText(tr("Нет ожидающих изменений","No pending changes"));
+            "Veylfin запоминает DNS, который был в Android до твоего выбора, и может его вернуть. Нужен Shizuku.",
+            "Veylfin remembers the DNS Android used before your selection and can bring it back. Requires Shizuku."));
+        if(DnsJournal.pending(this))
+            menu(dns,R.drawable.ui_11,tr("Вернуть прежний DNS","Restore previous DNS"),this::recoverDns);
+        else text(dns,0,14,BLUE).setText(tr("Veylfin не менял DNS","Veylfin has not changed DNS"));
 
         LinearLayout storage=card(CARD);
         entry(storage,R.drawable.ui_14,tr("Проверить настройки","Verify settings"),
@@ -1178,31 +995,30 @@ public final class MainActivity extends Activity {
     }
     private void verifyVault(){
         try{
-            PlanStore.read(this);
-            for(String slot:new String[]{"security","dnsSession","dnsBaseline","dnsRecovery"})
+            for(String slot:new String[]{"rules","dnsSession"})
                 Vault.readSlot(this,slot);
             message(tr("Зашифрованные настройки прочитаны без ошибок","Encrypted settings verified"));
         }catch(Exception e){say(R.string.vault_error);}
     }
     private void recoverDns(){
-        once(b->NetworkService.running||NetworkService.restoring?"busy":DnsJournal.restore(this,b),result->{
+        once(b->{
+            String done=DnsJournal.restore(this,b);
+            EventLog.add("DNS","restore: "+done);
+            if("restored".equals(done))saveServer("");
+            return done;
+        },result->{
             if("changed".equals(result)){
                 new Sheet(this).setTitle(tr("DNS изменён","DNS changed"))
                   .setMessage(tr("Системный DNS отличается от последней настройки Veylfin. Оставить текущий DNS и удалить запись восстановления?",
                     "Android DNS differs from the last Veylfin setting. Keep the current DNS and discard the recovery record?"))
                   .setNegativeButton(android.R.string.cancel,null)
                   .setPositiveButton(tr("Оставить","Keep"),(d,i)->{
-                      if(NetworkService.running||NetworkService.restoring)return;
                       try{DnsJournal.clear(this);show(4);}catch(Exception e){say(R.string.vault_error);}
                   }).show();
                 return;
             }
             message("restored".equals(result)||"none".equals(result)?tr("DNS восстановлен","DNS restored"):
-                tr("Проверь Shizuku и DNS в Android","Check Shizuku and Android DNS"));
-            if("restored".equals(result)||"none".equals(result)){
-                NetworkService.problem=false;
-                getSystemService(android.app.NotificationManager.class).cancel(NetworkService.NOTICE+1);
-            }
+                tr("Не удалось. Причина в «Настройки → Журнал»","Failed. See Settings → Log"));
             if(tab==4)show(4);
         });
     }
@@ -1215,6 +1031,7 @@ public final class MainActivity extends Activity {
             case STEEL -> tr("Сталь","Steel");
             case CRIMSON -> tr("Багрянец","Crimson");
             case OCEAN -> tr("Океан","Ocean");
+            case COPPER -> tr("Медь","Copper");
         };
     }
     private void themePicker(){
@@ -1289,7 +1106,7 @@ public final class MainActivity extends Activity {
     }
     private void about(){
         Picker p=new Picker(tr("О приложении","About"));
-        text(p.box,0,18,WHITE).setText("Veylfin · 0.8.1-alpha.3");
+        text(p.box,0,18,WHITE).setText("Veylfin · 0.8.3-alpha.1");
         text(p.box,0,16,MUTED).setText(tr(
             "Я разрабатываю Veylfin самостоятельно. Исходный код открыт по лицензии GNU GPL версии 3. Приложение предоставляется без гарантий.",
             "I develop Veylfin independently. Its source is available under GNU GPL version 3 only. The app comes without warranty."));
@@ -1488,7 +1305,7 @@ public final class MainActivity extends Activity {
         c.addView(options,-1,-2);options.setTag(arrow);reveal(options,false);
         options.setPadding(dp(12),0,0,0);
         profileCard(options);
-        LinearLayout appPanel=fold(options,tr("Приложения","Apps"),true);
+        LinearLayout appPanel=fold(options,tr("Приложения","Apps"));
         if(appsOpen)ruleCard(appPanel);
         locationDetails(options);
         main.removeCallbacks(updateCz);updateCz.run();
@@ -1516,7 +1333,7 @@ public final class MainActivity extends Activity {
         if(!CzechService.selected(this)){mockDialog(true);return;}
         readNeeds();
         if(needStats&&!CzechService.usage(this)){usageDialog(true);return;}
-        if(needProfiles&&!NetworkService.authorized()){shizuku(87);return;}
+        if(needProfiles&&!SystemBridge.authorized()){shizuku(87);return;}
         if(!lm.isLocationEnabled()){explain(R.string.disabled,Settings.ACTION_LOCATION_SOURCE_SETTINGS);return;}
         if(!granted(ACCESS_FINE_LOCATION)){
             requestPermissions(new String[]{ACCESS_FINE_LOCATION,ACCESS_COARSE_LOCATION},42);return;
@@ -1619,10 +1436,6 @@ public final class MainActivity extends Activity {
             if(welcome!=null)welcome.check();
             return;
         }
-        if(code==44){
-            if(granted(android.Manifest.permission.POST_NOTIFICATIONS)&&tab==0&&!NetworkService.running)manageAuto();
-            else openNetworkNotices();return;
-        }
         if((code==42||code==43)&&tab==0&&!isFinishing()){
             if(code==42&&!granted(ACCESS_FINE_LOCATION))appSettings(R.string.cz_permission);
             else if(code==43&&(!granted(android.Manifest.permission.POST_NOTIFICATIONS)||!CzechService.notices(this)))notificationDialog();
@@ -1720,7 +1533,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private String desired="",desiredLabel="";
+    private String desired="";
     private boolean mobileOnly;
 
 
@@ -1745,13 +1558,13 @@ public final class MainActivity extends Activity {
         final Command command;
         final java.util.function.Consumer<String> done;
         final rikka.shizuku.Shizuku.UserServiceArgs args=
-            new rikka.shizuku.Shizuku.UserServiceArgs(new android.content.ComponentName(MainActivity.this,QuickBridge.class))
-                .daemon(false).processNameSuffix("quick").debuggable(false).version(27);
-        final Runnable timeout=()->finish(null);
+            new rikka.shizuku.Shizuku.UserServiceArgs(new android.content.ComponentName(MainActivity.this,SystemBridge.class))
+                .daemon(false).processNameSuffix("quick").debuggable(false).version(SystemBridge.VERSION);
+        final Runnable timeout=()->{EventLog.add("SHIZUKU","no response in 12 s");finish(null);};
         OneShot(Command cmd,java.util.function.Consumer<String> callback){command=cmd;done=callback;}
         void start(){
             pendingJob=this;main.postDelayed(timeout,12000);
-            try{rikka.shizuku.Shizuku.bindUserService(args,this);}catch(Exception e){finish(null);}
+            try{rikka.shizuku.Shizuku.bindUserService(args,this);}catch(Exception e){EventLog.error("SHIZUKU",e);finish(null);}
         }
         public void onServiceConnected(android.content.ComponentName n,android.os.IBinder binder){
             if(pendingJob!=this)return;
@@ -1759,7 +1572,7 @@ public final class MainActivity extends Activity {
                 try{
                     String value=command.run(binder);
                     main.post(()->finish(value));
-                }catch(Exception e){main.post(()->finish(null));}
+                }catch(Exception e){EventLog.error("SHIZUKU",e);main.post(()->finish(null));}
             },"QuickSetting").start();
         }
         public void onServiceDisconnected(android.content.ComponentName n){main.post(()->finish(null));}
@@ -1768,24 +1581,19 @@ public final class MainActivity extends Activity {
             pendingJob=null;main.removeCallbacks(timeout);
             try{rikka.shizuku.Shizuku.unbindUserService(args,this,true);}catch(Exception ignored){}
             if(!isFinishing()&&!isDestroyed()&&visible)done.accept(value);
+            paintDns();
         }
     }
     private void once(Command command,java.util.function.Consumer<String> done){
         if(pendingJob!=null){message(tr("Запрос уже выполняется","Request in progress"));return;}
-        if(!NetworkService.authorized()){
+        if(!SystemBridge.authorized()){
+            EventLog.add("SHIZUKU",SystemBridge.access());
             pendingQuick=()->once(command,done);shizuku(89);return;
         }
-        new OneShot(command,done).start();
+        new OneShot(command,done).start();paintDns();
     }
-    private void currentNetwork(java.util.function.Consumer<String> done){
-        once(SystemBridge::currentWifi,value->{
-            if(!NetworkRules.validName(value)){message(tr("Не удалось прочитать имя Wi-Fi. Подключись к сети или введи имя вручную.","Cannot read Wi-Fi name. Connect or enter the name manually."));return;}
-            done.accept(value);
-        });
-    }
-    private String fallback="";
     private void loadDns(){
-        mine.clear();desired="";desiredLabel="Android";fallback="";
+        mine.clear();desired="";
         try{
             JSONObject data=Vault.load(this);
             JSONObject profiles=data.optJSONObject("dnsProfiles");
@@ -1793,35 +1601,63 @@ public final class MainActivity extends Activity {
                 String k=it.next();if(DnsProfile.validServer(k)&&DnsProfile.tier(k)<0)mine.put(k,profiles.optString(k,tr("Свой DNS","Custom DNS")));
             }
             String key=data.optString("dnsSelected","");
-            if(mine.containsKey(key)&&data.optBoolean("personalSelected",false)){desired=key;desiredLabel=labelDns(key);}
-            if(DnsProfile.tier(key)>=0){desired=key;desiredLabel=DnsProfile.title(key);}
-            String f=data.optString("reserve","");
-            if(canBack(f))fallback=f;
+            if(mine.containsKey(key)&&data.optBoolean("personalSelected",false))desired=key;
+            if(DnsProfile.tier(key)>=0)desired=key;
         }catch(Exception e){say(R.string.vault_error);}
     }
-    private void reloadDns(){
-        if(!NetworkService.running)return;
-        try{startService(new Intent(this,NetworkService.class).setAction(NetworkService.RELOAD).putExtra("saved",savedMode()));}
-        catch(Exception e){message(tr("Запусти правила заново","Restart rules"));}
+    private void saveServer(String key)throws Exception{
+        Vault.save(this,Vault.load(this).put("dnsSelected",key).put("personalSelected",!key.isEmpty()&&DnsProfile.tier(key)<0));
     }
+    /** Empty key returns Android to automatic mode. Otherwise DNS is on for mobile only. */
     private void chooseServer(String key){
+        String target=key.isEmpty()?DnsProfile.AUTO:wantNow(key);
+        once(b->{
+            EventLog.add("DNS","apply "+LogText.server(target));
+            DnsJournal.choose(this,b,target);
+            saveServer(key);
+            EventLog.add("DNS","applied "+LogText.server(target));
+            return "ok";
+        },result->{
+            loadDns();refresh();
+            if("ok".equals(result)){
+                if(key.isEmpty())stopService(new Intent(this,DnsGuard.class));
+                else startForegroundService(new Intent(this,DnsGuard.class));
+            }
+            message(!"ok".equals(result)?tr("DNS не изменён. Причина в «Настройки → Журнал»","DNS unchanged. See Settings → Log"):
+                key.isEmpty()?tr("Свой DNS отключён","Custom DNS off"):tr("DNS: мобильная — вкл, Wi-Fi и VPN — выкл","DNS: on for mobile, off on Wi-Fi and VPN"));
+        });
+    }
+    private String wantNow(String key){
+        try{
+            Network n=cm.getActiveNetwork();
+            if(n==null)return DnsProfile.OFF;
+            NetworkCapabilities caps=cm.getNetworkCapabilities(n);
+            boolean mobile=caps!=null&&caps.hasTransport(TRANSPORT_CELLULAR);
+            boolean vpn=caps!=null&&caps.hasTransport(TRANSPORT_VPN);
+            return mobile&&!vpn?key:DnsProfile.OFF;
+        }catch(Exception e){return DnsProfile.OFF;}
+    }
+    // Versions up to 0.8.1 kept automation rules, trusted networks and notification channels.
+    private void dropAutomation(){
+        android.content.SharedPreferences local=getPreferences(MODE_PRIVATE);
+        if(local.getBoolean("automationRemoved",false))return;
         try{
             JSONObject data=Vault.load(this);
-            if(!key.equals(desired))data.remove("reserve");
-            Vault.save(this,data.put("dnsSelected",key).put("personalSelected",mine.containsKey(key)));
-            getPreferences(MODE_PRIVATE).edit().putBoolean("savedDns",key.isEmpty()).apply();
-            loadDns();reloadDns();refresh();paintAuto();
-            if(!NetworkService.dnsEnabled)message(tr("Сохранено для автоматизации","Saved for automation"));
-        }catch(Exception e){say(R.string.vault_error);}
+            // "From Android" in the old version meant that the stored server was not in use.
+            if(local.getBoolean("savedDns",true))data.put("dnsSelected","").put("personalSelected",false);
+            for(String key:new String[]{"simplePlan","plan","knownWifi","wifiName","reserve"})data.remove(key);
+            if(data.length()>0)Vault.save(this,data);
+            Vault.prefs(this).edit().remove("security").remove("dnsBaseline").remove("dnsRecovery").apply();
+            android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
+            nm.deleteNotificationChannel("network_quiet_v2");nm.deleteNotificationChannel("network_errors_v2");
+            local.edit().remove("savedDns").putBoolean("automationRemoved",true).apply();
+            EventLog.add("APP","automation settings removed");
+        }catch(Exception e){EventLog.error("APP",e);}
     }
     private final Map<String,String> mine=new LinkedHashMap<>();
     private static final int[] artwork={R.drawable.dns_icon_0,R.drawable.dns_icon_1,R.drawable.dns_icon_2,
         R.drawable.dns_icon_3,R.drawable.dns_icon_4,R.drawable.dns_icon_5,R.drawable.dns_icon_6,R.drawable.dns_icon_7,R.drawable.dns_icon_8,R.drawable.ui_9,R.drawable.ui_7,R.drawable.ui_15,R.drawable.ui_0,R.drawable.ui_1,R.drawable.ui_5,R.drawable.ui_4,R.drawable.ui_14,R.drawable.ui_10};
     private String labelDns(String key){return mine.containsKey(key)?mine.get(key):DnsProfile.title(key);}
-    private String systemTitle(){
-        String name=NetworkService.primaryLabel;
-        return name.isEmpty()||name.equals("Android")?tr("Из Android","From Android"):name+" · Android";
-    }
     private int art(String key){
         if(key.endsWith(".nextdns.io"))return 8;
         if(key.endsWith(".adguard-dns.com")||key.endsWith(".adguard.com"))return 2;
@@ -1875,31 +1711,30 @@ public final class MainActivity extends Activity {
         String[] hints={tr("Обычный, защита, детский","Standard, protection, family"),tr("Обычный, защита, детский","Standard, protection, family"),tr("Обычный и детский","Standard and family"),tr("Обычный","Standard"),tr("Обычный и защита","Standard and protection")};
         for(int j=0;j<DnsProfile.providers().length;j++){
             final int i=j;
-            p.row(i,DnsProfile.providers()[i],hints[i],!savedMode()&&Arrays.asList(DnsProfile.servers[i]).contains(desired),()->levels(i));
+            p.row(i,DnsProfile.providers()[i],hints[i],!desired.isEmpty()&&Arrays.asList(DnsProfile.servers[i]).contains(desired),()->levels(i));
         }
-        p.row(5,tr("Из Android","From Android"),systemTitle().equals(tr("Из Android","From Android"))?tr("Системный сервер","System server"):NetworkService.primaryLabel,savedMode(),()->chooseServer(""));
-        p.row(6,tr("Свой DNS","Custom DNS"),mine.isEmpty()?tr("Добавить сервер","Add server"):tr("Сохранено · ","Saved · ")+mine.size(),!savedMode()&&mine.containsKey(desired),this::personal);
-        p.row(7,tr("Резерв","Backup"),fallback.isEmpty()?tr("Не выбран","Not selected"):labelDns(fallback),false,this::backupPicker);
+        p.row(6,tr("Свой DNS","Custom DNS"),mine.isEmpty()?tr("Добавить сервер","Add server"):tr("Сохранено · ","Saved · ")+mine.size(),mine.containsKey(desired),this::personal);
+        p.row(5,tr("Без своего DNS","No custom DNS"),tr("Автоматический режим Android","Android automatic mode"),desired.isEmpty()&&!foreignDns,()->chooseServer(""));
         p.show();
     }
     private void personal(){
-        if(mine.isEmpty()){newServer(false);return;}
+        if(mine.isEmpty()){newServer();return;}
         Picker p=new Picker(tr("Свои DNS","Custom servers"));
         for(String key:mine.keySet()){
-            boolean chosen=!savedMode()&&key.equals(desired);
-            p.row(art(key),labelDns(key),chosen?tr("Основной","Primary"):key.equals(fallback)?tr("Резерв","Backup"):tr("Личный","Personal"),chosen,()->personalActions(key));
+            boolean chosen=key.equals(desired);
+            p.row(art(key),labelDns(key),chosen?tr("Выбран","Selected"):tr("Нажми, чтобы выбрать","Tap to select"),chosen,()->chooseServer(key));
         }
-        p.row(6,tr("Добавить","Add"),tr("Имя сервера DNS-over-TLS","DNS-over-TLS hostname"),false,()->newServer(false));
+        p.row(6,tr("Добавить","Add"),tr("Имя сервера DNS-over-TLS","DNS-over-TLS hostname"),false,()->newServer());
         p.show();
     }
-    private void newServer(boolean forBackup){
+    private void newServer(){
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(24),dp(6),dp(24),0);
         EditText title=input(form,R.string.dns_name),host=input(form,R.string.dns_host);
         title.setHint(tr("Название","Name"));host.setHint(tr("Имя хоста из настроек DNS","Hostname from DNS settings"));
         host.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(253)});
         host.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         text(form,0,14,MUTED).setText(tr("Вставь полное имя для частного DNS Android. Без https://, пути и порта. Профиль хранится на телефоне.","Enter the Android private DNS hostname without https://, path or port. The profile is stored locally."));
-        AlertDialog d=new Sheet(this).setTitle(forBackup?tr("Свой резерв","Custom backup"):tr("Свой DNS","Custom DNS")).setView(form)
+        AlertDialog d=new Sheet(this).setTitle(tr("Свой DNS","Custom DNS")).setView(form)
             .setPositiveButton(tr("Сохранить","Save"),null).setNegativeButton(android.R.string.cancel,null).create();
         if(getPreferences(MODE_PRIVATE).getBoolean("secure",true))d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         d.show();
@@ -1908,71 +1743,30 @@ public final class MainActivity extends Activity {
                 String name=title.getText().toString().trim(),key=DnsProfile.normalize(host.getText().toString());
                 if(name.isEmpty()||name.length()>36){title.setError(tr("От 1 до 36 символов","1 to 36 characters"));return;}
                 if(DnsProfile.tier(key)>=0){host.setError(tr("Уже есть в каталоге","Already listed"));return;}
-                if(forBackup&&!savedMode()&&key.equals(desired)){host.setError(tr("Уже используется как основной","Already primary"));return;}
                 for(String k:mine.keySet())if(!key.equals(k)&&labelDns(k).equalsIgnoreCase(name)){title.setError(tr("Название занято","Name taken"));return;}
                 JSONObject data=Vault.load(this),profiles=data.optJSONObject("dnsProfiles");
                 if(profiles==null)profiles=new JSONObject();
                 Vault.save(this,data.put("dnsProfiles",profiles.put(key,name)));
                 d.dismiss();loadDns();
-                if(forBackup)confirmBackup(key);else personalActions(key);
+                EventLog.add("DNS","personal server saved");chooseServer(key);
             }catch(IllegalArgumentException ex){host.setError(tr("Нужно имя хоста","Hostname required"));}
             catch(Exception e){say(R.string.vault_error);}
         });
-    }
-    private void personalActions(String key){
-        Picker p=new Picker(labelDns(key));
-        p.row(art(key),tr("Основной","Primary"),tr("Заменит имя DNS в Android","Replaces the Android DNS hostname"),!savedMode()&&key.equals(desired),()->chooseServer(key));
-        if(canBack(key))p.row(7,tr("В резерв","Use as backup"),tr("Для выбранного сервера","For the selected server"),key.equals(fallback),()->confirmBackup(key));
-        button(p.box,R.string.remove,false,v->{
-            p.dialog.dismiss();
-            if(key.equals(fallback)||(!savedMode()&&key.equals(desired))){message(tr("Сначала смени основной сервер или отключи резерв","Change the primary server or disable backup first"));return;}
-            new Sheet(this).setMessage(tr("Удалить профиль с телефона? Системный DNS останется прежним.","Delete profile from this phone? System DNS stays unchanged."))
-                .setPositiveButton(tr("Удалить","Delete"),(d,i)->{
-                    try{JSONObject data=Vault.load(this);data.getJSONObject("dnsProfiles").remove(key);Vault.save(this,data);loadDns();}
-                    catch(Exception e){say(R.string.vault_error);}
-                }).setNegativeButton(android.R.string.cancel,null).show();
-        });
-        p.show();
     }
     private void levels(int provider){
         String[] desc={tr("Без фильтрации","Unfiltered"),tr("Опасные сайты","Blocks malicious sites"),tr("Опасные сайты и 18+","Blocks malicious and adult sites")};
         ArrayList<String> entries=new ArrayList<>(),keys=new ArrayList<>();
         for(int i=0;i<3;i++){
             String key=DnsProfile.servers[provider][i];if(key.isEmpty())continue;
-            keys.add(key);entries.add((!savedMode()&&desired.equals(key)?"✓  ":"")+DnsProfile.levels()[i]+" · "+desc[i]);
+            keys.add(key);entries.add((desired.equals(key)?"✓  ":"")+DnsProfile.levels()[i]+" · "+desc[i]);
         }
         new Sheet(this).setTitle(DnsProfile.providers()[provider])
             .setItems(entries.toArray(new String[0]),(d,i)->{
                 String key=keys.get(i);
                 new Sheet(this).setTitle(DnsProfile.title(key))
                   .setMessage(key+tr("\n\nПри применении сервер заменит имя DNS в Android. Поставщик увидит DNS-запросы. Фильтрация зависит от поставщика.","\n\nThis server will replace the Android DNS hostname. The provider will see your DNS queries. Filtering varies by provider."))
-                  .setPositiveButton(tr("Выбрать","Select"),(a,j)->chooseServer(key)).setNegativeButton(android.R.string.cancel,null).show();
+                  .setPositiveButton(tr("Применить","Apply"),(a,j)->chooseServer(key)).setNegativeButton(android.R.string.cancel,null).show();
             }).setNegativeButton(tr("Назад","Back"),(d,i)->dnsPicker()).show();
-    }
-    private boolean canBack(String key){
-        return DnsProfile.pair(savedMode()?DnsProfile.SAVED:desired,key,mine.containsKey(desired),mine.containsKey(key));
-    }
-    private void backupPicker(){
-        loadDns();
-        Picker p=new Picker(tr("Резерв","Backup"));
-        p.row(7,tr("Выключен","Off"),tr("Без переключений","No switching"),fallback.isEmpty(),()->saveBackup(""));
-        if(savedMode()||mine.containsKey(desired)){
-            for(String key:mine.keySet())if(canBack(key))
-                p.row(art(key),labelDns(key),tr("Личный DNS","Personal DNS"),key.equals(fallback),()->confirmBackup(key));
-            p.row(6,tr("Свой DNS","Custom DNS"),tr("Добавить в резерв","Add backup"),false,()->newServer(true));
-        }else for(String[] group:DnsProfile.servers)for(String key:group)
-            if(canBack(key))p.row(art(key),labelDns(key),tr("Публичный DNS","Public DNS"),key.equals(fallback),()->confirmBackup(key));
-        p.show();
-    }
-    private void confirmBackup(String key){
-        if(!canBack(key)){message(tr("Нужен другой сервер","Choose another server"));return;}
-        new Sheet(this).setTitle(tr("Резерв · ","Backup · ")+labelDns(key))
-            .setMessage(tr("Основной · ","Primary · ")+dnsSource()+tr("\n\nПосле двух сбоев проверки Android запросы могут перейти на резерв. Фильтры могут отличаться. Сбой сети тоже может вызвать переход. Имя основного сервера сохраняется зашифрованным. Повторный запуск правил вернёт основной DNS на подходящей сети.","\n\nAfter two failed Android checks, queries may switch to the backup. Filters may differ. Network failures can also trigger a switch. The primary hostname is encrypted. Restarting rules restores primary DNS on a matching network."))
-            .setPositiveButton(tr("Выбрать","Select"),(a,j)->saveBackup(key)).setNegativeButton(android.R.string.cancel,null).show();
-    }
-    private void saveBackup(String key){
-        try{Vault.save(this,Vault.load(this).put("reserve",key));loadDns();reloadDns();paintAuto();say(R.string.saved);}
-        catch(Exception e){say(R.string.vault_error);}
     }
     private void explainNetwork(int name,Policy.State state){
         boolean on=state==Policy.State.ON;
@@ -2005,23 +1799,22 @@ public final class MainActivity extends Activity {
     }
     private void notificationSettings(){
         android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
-        String[] channels={CzechService.CHANNEL,NetworkService.CHANNEL,CzechService.ALERT,NetworkService.ERRORS};
-        String[] labels={getString(R.string.cz_title),tr("Автоматизация","Automation"),getString(R.string.fault),tr("Сеть · ошибки","Network · errors")};
-        int[] icons={R.drawable.ui_0,R.drawable.ui_10,R.drawable.ui_5,R.drawable.ui_6};
+        String[] channels={CzechService.CHANNEL,CzechService.ALERT};
+        String[] labels={getString(R.string.cz_title),getString(R.string.fault)};
+        int[] icons={R.drawable.ui_0,R.drawable.ui_5};
         LinearLayout c=card(CARD);
         entry(c,R.drawable.line_bell,tr("Все уведомления","All notifications"),
             nm.areNotificationsEnabled()?tr("Разрешены","Allowed"):tr("Отключены","Off"),this::openNetworkNotices);
-        text(c,0,14,MUTED).setText(tr("Для работы GPS и автоматизации нужны уведомления. Чтобы убрать звук, выбери «Без звука» в нужной категории Android.",
-          "GPS and automation need notifications. Choose Silent in an Android category to mute it."));
+        text(c,0,14,MUTED).setText(tr("Для подмены GPS нужны уведомления. Чтобы убрать звук, выбери «Без звука» в нужной категории Android.",
+          "Mock GPS needs notifications. Choose Silent in an Android category to mute it."));
         LinearLayout categories=card(CARD);
         for(int i=0;i<channels.length;i++){
             String id=channels[i];
             android.app.NotificationChannel ch=nm.getNotificationChannel(id);
             if(ch==null){
-                int importance=i<2?android.app.NotificationManager.IMPORTANCE_LOW:
-                    i==2?android.app.NotificationManager.IMPORTANCE_HIGH:android.app.NotificationManager.IMPORTANCE_DEFAULT;
+                int importance=i==0?android.app.NotificationManager.IMPORTANCE_LOW:android.app.NotificationManager.IMPORTANCE_HIGH;
                 ch=new android.app.NotificationChannel(id,labels[i],importance);
-                if(i<2){ch.setSound(null,null);ch.enableVibration(false);ch.setShowBadge(false);}
+                if(i==0){ch.setSound(null,null);ch.enableVibration(false);ch.setShowBadge(false);}
                 nm.createNotificationChannel(ch);
                 ch=nm.getNotificationChannel(id);
             }
@@ -2113,9 +1906,9 @@ public final class MainActivity extends Activity {
         vpnRow=new NetRow(c,R.string.vpn);
         dnsRow=new NetRow(c,R.string.dns);
         loadDns();
-        netStatus=text(c,0,14,MUTED);
-        automationCard(fold(c,tr("Автоматизация","Automation"),false));
+        dnsCard(c);
     }
+    private String lastEvent="";
     private void refresh(){
         if(tab!=0)return;
         NetworkCapabilities caps=null;LinkProperties link=null;boolean online=false,error=false;
@@ -2135,8 +1928,13 @@ public final class MainActivity extends Activity {
         cellRow.render(Policy.transport(caps!=null,vpn,mobile,wifi));
         vpnRow.render(Policy.status(identified,vpn));
         dnsRow.render(Policy.status(link!=null,dns));
-
-        
+        String reported=link==null?null:link.getPrivateDnsServerName();
+        foreignDns=reported!=null;overVpn=vpn;onMobile=mobile&&!vpn;
+        dnsState=DnsProfile.check(desired,link!=null,dns&&valid,reported);
+        paintDns();
+        String event=!online?"offline":(vpn?"vpn ":"")+(wifi?"wifi ":"")+(mobile?"mobile ":"")+(valid?"validated":"not validated")
+            +", private dns "+(dns?"on":"off")+", chosen "+LogText.server(desired)+": "+dnsState;
+        if(!event.equals(lastEvent)){lastEvent=event;EventLog.add("NET",event);}
         String clock=android.text.format.DateFormat.format("HH:mm:ss",new Date()).toString();
         int summary=error?R.string.unknown:!online?R.string.none:valid?R.string.net_ok:R.string.net_wait;
         stamp.setText(getString(summary)+"  ·  "+clock);
@@ -2149,14 +1947,19 @@ public final class MainActivity extends Activity {
         @Override public void onLinkPropertiesChanged(Network n,LinkProperties p){update();}
     };
     @Override protected void onStart(){
-        super.onStart();if(welcome!=null)return;visible=true;updateAccess();netTick.run();main.removeCallbacks(updateCz);updateCz.run();
+        super.onStart();if(welcome!=null)return;visible=true;updateAccess();accessTick.run();main.removeCallbacks(updateCz);updateCz.run();
         try{cm.registerDefaultNetworkCallback(callback);registered=true;}
         catch(RuntimeException e){registered=false;}
+        loadDns();
+        if(!desired.isEmpty()){
+            try{startForegroundService(new Intent(this,DnsGuard.class));}
+            catch(Exception e){EventLog.error("NET",e);}
+        }
         refresh();
     }
     @Override protected void onPause(){if(tab==0&&listener!=null)resetPoint(R.string.idle);super.onPause();}
     @Override protected void onStop(){
         if(tab==0&&details!=null)expandCheck(false);else resetPoint(R.string.idle);
-        searchId++;main.removeCallbacks(updateCz);visible=false;if(registered){cm.unregisterNetworkCallback(callback);registered=false;}main.removeCallbacks(netTick);super.onStop();
+        searchId++;main.removeCallbacks(updateCz);visible=false;if(registered){cm.unregisterNetworkCallback(callback);registered=false;}main.removeCallbacks(accessTick);super.onStop();
     }
 }

@@ -72,7 +72,7 @@ public final class CzechService extends Service {
         public void run(){
             if(!running||reader==null)return;
             if(!unlocked()){timer.postDelayed(this,1400);return;}
-            if(!NetworkService.authorized()){timedOut.run();return;}
+            if(!SystemBridge.authorized()){timedOut.run();return;}
             final IBinder b=focusBinder;
             final int token=session;
             timer.postDelayed(timedOut,4500);
@@ -90,12 +90,12 @@ public final class CzechService extends Service {
                         }
                         if(running)timer.postDelayed(this,1050);
                     });
-                }catch(Exception e){timer.post(()->{if(token==session)timedOut.run();});}
+                }catch(Exception e){EventLog.error("GPS",e);timer.post(()->{if(token==session)timedOut.run();});}
             });
         }
     };
     private void connectProfiles(){
-        if(!NetworkService.authorized()){finishSession(R.string.profile_error);return;}
+        if(!SystemBridge.authorized()){finishSession(R.string.profile_error);return;}
         observer=new HandlerThread("ProfileWatcher");observer.start();reader=new Handler(observer.getLooper());
         spec=new rikka.shizuku.Shizuku.UserServiceArgs(new ComponentName(this,ProfileBridge.class))
             .daemon(false).processNameSuffix("focus").debuggable(false).version(27);
@@ -124,9 +124,9 @@ public final class CzechService extends Service {
                 if(!release(this)){finishSession(R.string.cz_dirty);return;}
                 installed.clear();
             }
-            message=reason;paused=true;
+            message=reason;paused=true;EventLog.add("GPS","paused: "+getResources().getResourceEntryName(reason));
         }else{
-            paused=false;install();tick.run();if(!running)return;
+            paused=false;EventLog.add("GPS","resumed");install();tick.run();if(!running)return;
         }
         getSystemService(NotificationManager.class).notify(29,notice());
     }
@@ -160,7 +160,7 @@ public final class CzechService extends Service {
                 }
                 reconcile();
                 if(running&&!exclusions.isEmpty())timer.postDelayed(this,screen?900:2500);
-            }catch(RuntimeException e){finishSession(R.string.cz_fail);}
+            }catch(RuntimeException e){EventLog.error("GPS",e);finishSession(R.string.cz_fail);}
         }
     };
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("simulation",MODE_PRIVATE);}
@@ -222,12 +222,13 @@ public final class CzechService extends Service {
             profile=ProfilePolicy.UNKNOWN;resumeAt=0;rule.paused=startOn;
             paused=startOn||profiles();
             if(!paused)install();
+            EventLog.add("GPS","started, app rules "+!exclusions.isEmpty()+", profile rules "+profiles());
             running=true;message=profiles()?R.string.profile_check:startOn?R.string.app_wait:R.string.cz_wait;
             if(!paused)tick.run();
             else getSystemService(NotificationManager.class).notify(29,notice());
             if(running&&profiles())connectProfiles();
             if(running&&!exclusions.isEmpty())timer.post(watch);
-        }catch(Exception ex){finishSession(R.string.cz_fail);}
+        }catch(Exception ex){EventLog.error("GPS",ex);finishSession(R.string.cz_fail);}
         return START_NOT_STICKY;
     }
     private void install(){
@@ -261,12 +262,13 @@ public final class CzechService extends Service {
                 }
                 message=R.string.cz_ok;
                 timer.postDelayed(this,getSystemService(PowerManager.class).isInteractive()?3000:10000);
-            }catch(RuntimeException ex){finishSession(R.string.cz_fail);}
+            }catch(RuntimeException ex){EventLog.error("GPS",ex);finishSession(R.string.cz_fail);}
         }
     };
     private void finishSession(int result){
         timer.removeCallbacksAndMessages(null);running=false;disconnectProfiles();
         installed.clear();message=release(this)?result:R.string.cz_dirty;
+        EventLog.add("GPS","stopped: "+getResources().getResourceEntryName(message));
         if(message!=R.string.cz_idle)alert(message);
         else getSystemService(NotificationManager.class).cancel(30);
         stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();

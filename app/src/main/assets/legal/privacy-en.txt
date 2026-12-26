@@ -1,4 +1,4 @@
-Veylfin · 21 December 2026
+Veylfin · 26 December 2026
 
 Veylfin works locally. It has no INTERNET permission, built-in analytics or developer backend. Android services and other apps may connect to the internet.
 
@@ -9,10 +9,13 @@ Search
 The overview map is offline. When you request a search or address via Android's geocoder, the system provider may receive your query or coordinates. Its own privacy terms apply.
 
 Apps and networks
-Usage access supports app exceptions. Android grants broader access than just identifying the foreground app. Veylfin checks available apps, network status, Wi-Fi names and VPNs. Shizuku in ADB mode lets Veylfin read system diagnostics, detect the active profile, change Wi-Fi and Private DNS, and control supported VPNs. These privileges are broad and can be revoked in Shizuku. DNS and VPN providers may process network traffic. Wi-Fi names can be spoofed.
+Usage access supports app exceptions. Android grants broader access than just identifying the foreground app. Veylfin checks available apps and network status. Shizuku in ADB mode lets Veylfin detect the active profile and change Private DNS. These privileges are broad and can be revoked in Shizuku. DNS and VPN providers may process network traffic.
 
 Storage
-The selected point, favorites, exceptions, network rules and DNS recovery data are encrypted locally with an Android Keystore key. Language, theme, setup progress and service flags use app-private preferences. Veylfin does not record location history. Service notifications may be visible on the lock screen.
+The selected point, favorites, exceptions, DNS servers and DNS recovery data are encrypted locally with an Android Keystore key. Language, theme, setup progress and service flags use app-private preferences. Veylfin does not record location history. Service notifications may be visible on the lock screen.
+
+Log
+The diagnostic log stays in app storage unless you copy or send it. It records DNS, network type and GPS service events, errors and crashes. It leaves out coordinates, Wi-Fi names and personal DNS hostnames. A report you share includes the phone model and Android version. You can clear the log or turn it off in Settings.
 
 Removal
-Stop mock GPS and network rules first. Check system DNS, Wi-Fi and VPN settings. Clearing storage or uninstalling removes local settings and can prevent DNS restoration. Revoke permissions in Android and Shizuku.
+Stop mock GPS and turn custom DNS off first. Clearing storage or uninstalling removes local settings and can prevent DNS restoration. Revoke permissions in Android and Shizuku.
