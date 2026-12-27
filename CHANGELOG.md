@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2-alpha.2 · 2026-12-27
+
+- Preserve the selected DNS provider when the old Android preference is missing. If alpha.1 already cleared your choice, select the provider once after updating.
+- Apply and verify Private DNS before switching VPN or Wi-Fi. Recheck after network transitions.
+- Avoid duplicate disconnects on repeated callbacks. Tailscale uses one explicit disconnect broadcast.
+- Show a warning if Private DNS remains active on Wi-Fi or VPN.
+
 ## 0.8.2-alpha.1 · 2026-12-26
 
 - New Copper theme, matched to a dark copper launcher.
