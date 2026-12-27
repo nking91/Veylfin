@@ -7,7 +7,7 @@ import rikka.shizuku.Shizuku;
 
 // Shizuku user service that reads and replaces Android Private DNS. No shell interpreter or remote command strings.
 public final class SystemBridge extends Binder {
-    static final int VERSION=29;
+    static final int VERSION=30;
     private static final int SNAPSHOT=11, REPLACE=12, WIFI=13, VPN_OFF=14;
     private static final String TOKEN="local.privacy.control.network.v2";
     private static final String MODE="private_dns_mode", HOST="private_dns_specifier";
@@ -91,12 +91,14 @@ public final class SystemBridge extends Binder {
         String pkg=vpnPackage();
         if(pkg.isEmpty())throw new LogText.Fault("no active VPN");
         if("com.tailscale.ipn".equals(pkg)){
-            try{exec("/system/bin/am","startservice","-n","com.tailscale.ipn/.IPNService","-a","com.tailscale.ipn.DISCONNECT");}
-            catch(Exception ignored){}
+            // A tile toggles state and could reconnect a tunnel just disconnected.
+            exec("/system/bin/am","broadcast","-n","com.tailscale.ipn/.IPNReceiver",
+                    "-a","com.tailscale.ipn.DISCONNECT_VPN");
+            return;
         }
         String tile=vpnTile(pkg);
         if(!tile.isEmpty())exec("/system/bin/cmd","statusbar","click-tile",tile);
-        else if(!"com.tailscale.ipn".equals(pkg))throw new LogText.Fault("VPN has no Quick Settings tile");
+        else throw new LogText.Fault("VPN has no Quick Settings tile");
     }
     private static String vpnPackage()throws Exception{
         java.lang.Process p=new ProcessBuilder("/system/bin/dumpsys","-t","3","connectivity").start();
