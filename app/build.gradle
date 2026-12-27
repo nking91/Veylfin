@@ -6,8 +6,8 @@ android {
         applicationId 'local.privacy.control.preview'
         minSdk 29
         targetSdk 35
-        versionCode 44
-        versionName '0.8.2-alpha.1'
+        versionCode 47
+        versionName '0.8.2-alpha.2'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
