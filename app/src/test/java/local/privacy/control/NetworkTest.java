@@ -31,6 +31,25 @@ public class NetworkTest {
         check(LogText.tail("one\n",50).equals("one\n"));
     }
     public static void main(String[] args){
+        String server="abc123.dns.nextdns.io";
+        check(!NetworkPolicy.legacySystemChoice(false,false,true));
+        check(!NetworkPolicy.legacySystemChoice(true,true,true));
+        check(!NetworkPolicy.legacySystemChoice(false,true,false));
+        check(NetworkPolicy.legacySystemChoice(false,true,true));
+        for(int mask=0;mask<8;mask++){
+            boolean mobile=(mask&1)!=0,wifi=(mask&2)!=0,vpn=(mask&4)!=0;
+            check(NetworkPolicy.target(server,mobile,wifi,vpn).equals(mask==1?server:DnsProfile.OFF));
+            check(NetworkPolicy.target("",mobile,wifi,vpn).isEmpty());
+        }
+        NetworkPolicy guard=new NetworkPolicy();
+        check(guard.transition(false,true)==NetworkPolicy.Action.NONE);
+        check(guard.transition(true,true)==NetworkPolicy.Action.VPN_OFF);
+        check(guard.transition(true,true)==NetworkPolicy.Action.NONE);
+        check(guard.transition(true,false)==NetworkPolicy.Action.NONE);
+        check(guard.transition(true,true)==NetworkPolicy.Action.WIFI_OFF);
+        check(guard.transition(true,true)==NetworkPolicy.Action.NONE);
+        check(new NetworkPolicy().transition(true,true)==NetworkPolicy.Action.WIFI_OFF);
+        System.out.println("Network transition and migration checks passed: "+n);n=0;
         dnsState();System.out.println("Private DNS selection checks passed: "+n);n=0;
         logText();System.out.println("Log privacy checks passed: "+n);n=0;
         PauseRule a=new PauseRule();a.paused=true;
