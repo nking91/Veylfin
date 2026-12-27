@@ -420,7 +420,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizResult);
         try{sea=SeaTheme.valueOf(getPreferences(MODE_PRIVATE).getString("seaTheme","OCEAN"));}
         catch(IllegalArgumentException ex){sea=SeaTheme.OCEAN;}
-        BLUE=sea.accent;dropAutomation();
+        BLUE=sea.accent;migrateLegacyRules();
         protect(getPreferences(MODE_PRIVATE).getBoolean("secure",true));
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(glass(Glass.SKY));
@@ -710,7 +710,7 @@ public final class MainActivity extends Activity {
     private Button netAction;
     private void message(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     private DnsProfile.Status dnsState=DnsProfile.Status.UNKNOWN;
-    private boolean overVpn,foreignDns,onMobile;
+    private boolean overVpn,foreignDns,onMobile,privateActive;
     private TextView supplier;
     private void dnsCard(LinearLayout c){
         supplier=entry(c,R.drawable.dns_icon_6,tr("Сервер DNS","DNS server"),"",this::dnsPicker);
@@ -725,7 +725,9 @@ public final class MainActivity extends Activity {
         supplier.setText(!none?labelDns(desired):foreignDns?tr("Задан в настройках Android","Set in Android settings"):tr("Не выбран","Not selected"));
         String line;
         if(pendingJob!=null)line=tr("Применяется…","Applying…");
-        else if(none)line=tr("DNS только на мобильной. Wi-Fi и VPN не работают вместе.","DNS on mobile only. Wi-Fi and VPN never run together.");
+        else if(none)line=tr("Выбери сервер для автоматического переключения DNS.","Choose a server to switch DNS automatically.");
+        else if(!onMobile && (foreignDns || privateActive))
+            line=tr("Частный DNS ещё активен. Проверь Shizuku и журнал.","Private DNS is still active. Check Shizuku and the log.");
         else line=switch(dnsState){
             case MATCH -> tr("●  Включён на мобильной","●  On for mobile");
             case PENDING -> tr("Сервер задан, но не отвечает. Проверь интернет и адрес сервера.","Server is set but not responding. Check the connection and hostname.");
@@ -939,7 +941,7 @@ public final class MainActivity extends Activity {
         entry(privacy,R.drawable.ui_14,tr("Журнал","Log"),EventLog.enabled()?tr("Запись включена","Recording on"):tr("Запись выключена","Recording off"),this::logSheet);
         section(tr("Описание","About"));
         LinearLayout project=card(CARD);
-        entry(project,(flat()||comic()||outline())?R.drawable.line_info:R.mipmap.angler_fish,tr("О приложении","About"),"Veylfin · 0.8.2-alpha.1",this::about);
+        entry(project,(flat()||comic()||outline())?R.drawable.line_info:R.mipmap.angler_fish,tr("О приложении","About"),"Veylfin · 0.8.2-alpha.2",this::about);
         if(!getString(R.string.support_url).trim().isEmpty())
             entry(project,(flat()||comic()||outline())?R.drawable.line_heart:R.drawable.ui_10,tr("Поддержать","Support"),tr("Добровольный донат","Optional donation"),this::support);
     }
@@ -1002,10 +1004,12 @@ public final class MainActivity extends Activity {
     }
     private void recoverDns(){
         once(b->{
-            String done=DnsJournal.restore(this,b);
-            EventLog.add("DNS","restore: "+done);
-            if("restored".equals(done))saveServer("");
-            return done;
+            synchronized(DnsJournal.class){
+                String done=DnsJournal.restore(this,b);
+                EventLog.add("DNS","restore: "+done);
+                if("restored".equals(done))saveServer("");
+                return done;
+            }
         },result->{
             if("changed".equals(result)){
                 new Sheet(this).setTitle(tr("DNS изменён","DNS changed"))
@@ -1106,7 +1110,7 @@ public final class MainActivity extends Activity {
     }
     private void about(){
         Picker p=new Picker(tr("О приложении","About"));
-        text(p.box,0,18,WHITE).setText("Veylfin · 0.8.2-alpha.1");
+        text(p.box,0,18,WHITE).setText("Veylfin · 0.8.2-alpha.2");
         text(p.box,0,16,MUTED).setText(tr(
             "Я разрабатываю Veylfin самостоятельно. Исходный код открыт по лицензии GNU GPL версии 3. Приложение предоставляется без гарантий.",
             "I develop Veylfin independently. Its source is available under GNU GPL version 3 only. The app comes without warranty."));
@@ -1606,15 +1610,17 @@ public final class MainActivity extends Activity {
         }catch(Exception e){say(R.string.vault_error);}
     }
     private void saveServer(String key)throws Exception{
-        Vault.save(this,Vault.load(this).put("dnsSelected",key).put("personalSelected",!key.isEmpty()&&DnsProfile.tier(key)<0));
+        Vault.save(this,Vault.load(this).put("networkMigrated",true).put("dnsSelected",key).put("personalSelected",!key.isEmpty()&&DnsProfile.tier(key)<0));
     }
     /** Empty key returns Android to automatic mode. Otherwise DNS is on for mobile only. */
     private void chooseServer(String key){
         String target=key.isEmpty()?DnsProfile.AUTO:wantNow(key);
         once(b->{
             EventLog.add("DNS","apply "+LogText.server(target));
-            DnsJournal.choose(this,b,target);
-            saveServer(key);
+            synchronized(DnsJournal.class){
+                DnsJournal.choose(this,b,target);
+                saveServer(key);
+            }
             EventLog.add("DNS","applied "+LogText.server(target));
             return "ok";
         },result->{
@@ -1634,24 +1640,25 @@ public final class MainActivity extends Activity {
             NetworkCapabilities caps=cm.getNetworkCapabilities(n);
             boolean mobile=caps!=null&&caps.hasTransport(TRANSPORT_CELLULAR);
             boolean vpn=caps!=null&&caps.hasTransport(TRANSPORT_VPN);
-            return mobile&&!vpn?key:DnsProfile.OFF;
+            return NetworkPolicy.target(key,mobile,caps!=null&&caps.hasTransport(TRANSPORT_WIFI),vpn);
         }catch(Exception e){return DnsProfile.OFF;}
     }
     // Versions up to 0.8.1 kept automation rules, trusted networks and notification channels.
-    private void dropAutomation(){
+    private void migrateLegacyRules(){
         android.content.SharedPreferences local=getPreferences(MODE_PRIVATE);
         if(local.getBoolean("automationRemoved",false))return;
         try{
             JSONObject data=Vault.load(this);
             // "From Android" in the old version meant that the stored server was not in use.
-            if(local.getBoolean("savedDns",true))data.put("dnsSelected","").put("personalSelected",false);
+            if(NetworkPolicy.legacySystemChoice(data.optBoolean("networkMigrated",false),
+                    local.contains("savedDns"),local.getBoolean("savedDns",false)))data.put("dnsSelected","").put("personalSelected",false);
             for(String key:new String[]{"simplePlan","plan","knownWifi","wifiName","reserve"})data.remove(key);
-            if(data.length()>0)Vault.save(this,data);
+            if(data.length()>0)Vault.save(this,data.put("networkMigrated",true));
             Vault.prefs(this).edit().remove("security").remove("dnsBaseline").remove("dnsRecovery").apply();
             android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
             nm.deleteNotificationChannel("network_quiet_v2");nm.deleteNotificationChannel("network_errors_v2");
             local.edit().remove("savedDns").putBoolean("automationRemoved",true).apply();
-            EventLog.add("APP","automation settings removed");
+            EventLog.add("APP","legacy migration complete, selected "+LogText.server(data.optString("dnsSelected","")));
         }catch(Exception e){EventLog.error("APP",e);}
     }
     private final Map<String,String> mine=new LinkedHashMap<>();
@@ -1929,7 +1936,7 @@ public final class MainActivity extends Activity {
         vpnRow.render(Policy.status(identified,vpn));
         dnsRow.render(Policy.status(link!=null,dns));
         String reported=link==null?null:link.getPrivateDnsServerName();
-        foreignDns=reported!=null;overVpn=vpn;onMobile=mobile&&!vpn;
+        privateActive=dns;foreignDns=reported!=null;overVpn=vpn;onMobile=mobile&&!wifi&&!vpn;
         dnsState=DnsProfile.check(desired,link!=null,dns&&valid,reported);
         paintDns();
         String event=!online?"offline":(vpn?"vpn ":"")+(wifi?"wifi ":"")+(mobile?"mobile ":"")+(valid?"validated":"not validated")
