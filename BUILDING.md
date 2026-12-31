@@ -25,18 +25,18 @@ sha256sum -c app/libs/SHA256SUMS
 
 ## Verify a distributed APK
 
-Put the APK next to SHA256SUMS and run the following from that directory.
+Download `Veylfin-0.8.2-alpha.2.apk` from the [0.8.2-alpha.2 release](https://github.com/nking91/Veylfin/releases/tag/v0.8.2-alpha.2). The root `SHA256SUMS` records that APK's published SHA-256 digest. Put the matching APK and checksum file in the same directory and run:
 
 ```sh
 sha256sum -c SHA256SUMS
-"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Veylfin-0.8.1-alpha.3.apk
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Veylfin-0.8.2-alpha.2.apk
 ```
 
-Compare the signer SHA-256 against a previously trusted copy. The Veylfin release certificate fingerprint is
+For an older or newer release, use its own published checksum and replace the filename in the signature command. Compare the signer SHA-256 against a previously trusted copy. The Veylfin release certificate fingerprint is
 `bcde04eb040e6c21d5a697ab9821fde0710983501e1e462dfd2ef2762fa506d5`.
 The certificate subject is CN=PrivacyControlPreview. Renaming the app does not change its certificate. Local builds have a different signing identity.
 
-The application ID remains `local.privacy.control.preview`. The current release uses version code 47. Match the Gradle and build-local.sh version fields when updating.
+The application ID remains `local.privacy.control.preview`. Release 0.8.2-alpha.2 uses version code 47. Match the Gradle and build-local.sh version fields when updating.
 
 ## Verify the Shizuku sources
 

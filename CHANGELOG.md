@@ -9,33 +9,14 @@
 
 ## 0.8.2-alpha.1 · 2026-12-26
 
-- New Copper theme, matched to a dark copper launcher.
-- Private DNS applies on mobile only and turns off on Wi-Fi and VPN.
-- Wi-Fi and VPN never stay on together: enabling one turns the other off.
-- Faster DNS apply: Shizuku stays connected.
-- Custom DNS: add and select, no delete dialog.
-- Checkmark only on the selected DNS provider.
-
-
-## 0.8.2-alpha.3 · 2026-12-26
-
-- Custom DNS: add and select only. Delete dialog removed.
-
-
-## 0.8.2-alpha.2 · 2026-12-26
-
-- Checkmark only on the selected DNS provider.
-- Selected DNS turns on for mobile and off on Wi-Fi and VPN.
-
-
-## 0.8.2-alpha.1 · 2026-12-26
-
-- Remove network automation, backup DNS and unknown Wi-Fi protection. The old default rules turned Private DNS off on Wi-Fi and with VPN and ignored the selected server.
-- Apply the selected DNS directly to Android for every network. No background service or notification.
-- Accept a new selection after DNS was changed or removed in Android settings. Previously this stopped with an error.
-- Show whether Android uses the selected server.
+- Add the Copper theme.
+- Use Private DNS on cellular only; disable it on Wi-Fi or VPN.
+- Automatically switch between Wi-Fi and VPN; keep Shizuku connected for faster DNS changes.
 - Add a local diagnostic log in Settings with copy, send, clear and an off switch.
-- Reduce Shizuku commands to reading and changing Private DNS.
+- Show a checkmark only for the selected DNS provider; simplify adding and selecting a custom provider.
+- Accept a new DNS selection after Android's DNS setting was changed.
+- Fix an app launch crash after the network service update.
+- Remove old configurable network rules, backup DNS and unknown Wi-Fi protection; retain saved personal DNS servers.
 
 ## 0.8.1-alpha.3 · 2026-12-21
 
