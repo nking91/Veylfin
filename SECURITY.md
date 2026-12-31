@@ -12,4 +12,4 @@ Report security concerns privately to the maintainer, nking91. Use GitHub's **Se
 * Android's DNS setting may persist after removal. Choose No custom DNS or restore the previous DNS through Shizuku, then verify the Android setting before uninstalling or clearing data.
 * A reported status is not a guarantee of VPN routing, encrypted traffic or anonymity.
 * Local rules use Android Keystore and AES-GCM. This does not protect an unlocked or compromised device from all local access.
-* No independent security audit or broad device compatibility certification is claimed. GrapheneOS physical-device testing is pending for 0.8.2-alpha.2.
+* No independent security audit or broad device compatibility certification is claimed. GrapheneOS compatibility is not yet confirmed for 0.8.2-alpha.2.

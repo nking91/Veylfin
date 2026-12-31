@@ -27,7 +27,7 @@
 Use either feature on its own. Pick a point on the offline map to test how an app behaves in another city. Or pick a Private DNS provider for mobile data; Veylfin switches Private DNS off on Wi-Fi or VPN.
 
 > [!IMPORTANT]
-> **Alpha for testing (0.8.2-alpha.2).** Automated checks passed; physical device testing on GrapheneOS is pending. Mock location affects the whole device. Apps may see your real location during pauses.
+> **Alpha for testing.** GrapheneOS compatibility is not yet confirmed. Mock location affects the whole device. Apps may see your real location during pauses.
 
 ## Eight themes
 
