@@ -17,18 +17,22 @@
 - Checkmark only on the selected DNS provider.
 
 
-## 0.8.2-alpha.3 · 2026-12-26
+### Earlier development notes · 2026-12-26
+
+These entries preserve the intermediate changes from December 26. The version identifiers below are historical development notes, not the current release behavior; the published 0.8.2-alpha.2 (December 27) supersedes them.
+
+#### 0.8.2-alpha.3 · 2026-12-26
 
 - Custom DNS: add and select only. Delete dialog removed.
 
 
-## 0.8.2-alpha.2 · 2026-12-26
+#### 0.8.2-alpha.2 · 2026-12-26
 
 - Checkmark only on the selected DNS provider.
 - Selected DNS turns on for mobile and off on Wi-Fi and VPN.
 
 
-## 0.8.2-alpha.1 · 2026-12-26
+#### 0.8.2-alpha.1 · 2026-12-26
 
 - Remove network automation, backup DNS and unknown Wi-Fi protection. The old default rules turned Private DNS off on Wi-Fi and with VPN and ignored the selected server.
 - Apply the selected DNS directly to Android for every network. No background service or notification.
